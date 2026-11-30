@@ -505,6 +505,16 @@ th:hover .header_info_icon, th:focus-within .header_info_icon, tr:has(> td):hove
     .navbar-toggle, .navbar-nav, .navigation_icon, #back-to-top, .no-print, .no-print * {
         display: none !important;
     }
+
+    /* Print/PDF: no scrollbar on paper, so let wide tables wrap instead of being clipped */
+    .table-responsive {
+        overflow: visible !important;
+    }
+
+    table.table td {
+        white-space: normal !important;
+        word-break: break-word;
+    }
 }
 
 .spinning {
