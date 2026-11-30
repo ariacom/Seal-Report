@@ -991,6 +991,10 @@ namespace Seal.AI
                 var text = ToXmlText(doc);
                 error = CheckDeserialization(text);
                 if (error != null) return error;
+                //--- An element unknown at its place is silently dropped when the report is loaded (e.g. a ReportRestriction inserted in
+                //<Elements>): refused, the agent would announce a change that does not exist. Only the new ones: a report already saved keeps its own.
+                error = CheckUnknownElements(text, existingXml);
+                if (error != null) return error;
 
                 var dir = Path.GetDirectoryName(fullPath);
                 if (!Directory.Exists(dir)) Directory.CreateDirectory(dir);
@@ -1032,6 +1036,74 @@ namespace Seal.AI
                 }
                 return $"Error: the report XML cannot be read{line}: {cause.Message} Check the type and the allowed values of the element with seal_describe_class. The report is not saved: fix the XML and save it again.";
             }
+        }
+
+        /// <summary>
+        /// Elements of the report XML that the deserializer does not know at their place (not a property of the class of their parent): Seal ignores them
+        /// when the report is loaded. Key: path of the element (names of its ancestors and its name, without index), value: class of the parent.
+        /// </summary>
+        public static Dictionary<string, string> GetUnknownElements(string xml)
+        {
+            var result = new Dictionary<string, string>();
+            if (string.IsNullOrWhiteSpace(xml)) return result;
+            try
+            {
+                //the element given by the event is detached from its parent and the event gives the position of its end: its place is the last
+                //element of the same name starting before this position with as many descendants
+                var all = XDocument.Parse(xml, LoadOptions.SetLineInfo).Descendants().ToList();
+                var serializer = new System.Xml.Serialization.XmlSerializer(typeof(Report));
+                serializer.UnknownElement += (sender, e) =>
+                {
+                    var count = e.Element.SelectNodes("descendant::*").Count;
+                    var element = all.LastOrDefault(i => i.Name.LocalName == e.Element.LocalName && i.Descendants().Count() == count
+                        && (((IXmlLineInfo)i).LineNumber < e.LineNumber || (((IXmlLineInfo)i).LineNumber == e.LineNumber && ((IXmlLineInfo)i).LinePosition <= e.LinePosition)));
+                    var names = element != null ? element.AncestorsAndSelf().Reverse().Select(i => i.Name.LocalName).ToList() : new List<string>() { e.Element.LocalName };
+                    var key = "/" + string.Join("/", names);
+                    //class of the parent object, or the name of the parent element for a list (<Elements>, <Views>...)
+                    var parent = e.ObjectBeingDeserialized != null && !(e.ObjectBeingDeserialized is System.Collections.IList) ? e.ObjectBeingDeserialized.GetType().Name
+                        : element?.Parent != null ? "<" + element.Parent.Name.LocalName + ">" : "";
+                    if (!result.ContainsKey(key)) result.Add(key, parent);
+                };
+                using var reader = new StringReader(xml);
+                using var xr = XmlReader.Create(reader);
+                serializer.Deserialize(xr);
+            }
+            catch { }
+            return result;
+        }
+
+        /// <summary>
+        /// Elements of the objects of a report: refused when Seal would ignore them at their place
+        /// </summary>
+        static readonly HashSet<string> ReportObjectElements = new HashSet<string>() { "ReportRestriction", "ReportElement", "ReportView", "ReportModel", "ReportTask", "ReportOutput", "ReportSchedule", "ReportSource", "Parameter", "OutputParameter" };
+
+        /// <summary>
+        /// Error when the report XML has elements unknown at their place that the report already saved did not have (they would be lost at the loading), null otherwise.
+        /// </summary>
+        public static string CheckUnknownElements(string xml, string existingXml)
+        {
+            var existing = GetUnknownElements(existingXml);
+            //Only the objects of a report (restriction, element, view, model, task, output, schedule, source, parameter): losing one loses a filter,
+            //a column or a view. The obsolete properties of old reports (BuildTimeout, JoinHashcode, CurrentViewGUID, SerieSortType, CategoryFolder...:
+            //85 reports of 952 in 11/2026) are harmless and kept when an agent copies such a report.
+            var unknown = GetUnknownElements(xml).Where(i => !existing.ContainsKey(i.Key) && ReportObjectElements.Contains(i.Key.Substring(i.Key.LastIndexOf('/') + 1))).ToList();
+            if (unknown.Count == 0) return null;
+            var parts = unknown.Take(5).Select(i =>
+            {
+                var name = i.Key.Substring(i.Key.LastIndexOf('/') + 1);
+                var parent = i.Key.Substring(0, i.Key.LastIndexOf('/'));
+                var hint = name switch
+                {
+                    "ReportRestriction" => "a restriction goes in /Report/Models/ReportModel/Restrictions, and its GUID in brackets in <Restriction> of the model (e.g. [GUID], several joined by AND)",
+                    "ReportElement" => "an element goes in /Report/Models/ReportModel/Elements",
+                    "ReportView" => "a view goes in the <Views> of its parent view",
+                    "Parameter" => "a parameter goes in the <Parameters> of its view",
+                    "ReportModel" => "a model goes in /Report/Models",
+                    _ => $"check the properties of {i.Value.Trim('<', '>')} with seal_describe_class"
+                };
+                return $"<{name}> in {parent} (not allowed in {i.Value}: {hint})";
+            });
+            return $"Error: Seal ignores these elements at their place, they would be lost when the report is loaded: {string.Join("; ", parts)}. The report is not saved: move them and save it again.";
         }
 
         static void viewTree(StringBuilder sb, ReportView view, int level)
@@ -1466,6 +1538,8 @@ namespace Seal.AI
 
                 var text = ToXmlText(doc);
                 error = CheckDeserialization(text);
+                if (error != null) return error;
+                error = CheckUnknownElements(text, null);
                 if (error != null) return error;
 
                 tempPath = FileHelper.GetUniqueFileName(FileHelper.TempApplicationDirectory, "ai_query." + Repository.SealReportFileExtension, "", true);

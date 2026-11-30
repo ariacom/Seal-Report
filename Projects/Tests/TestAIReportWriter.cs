@@ -814,6 +814,35 @@ namespace Test
         }
 
         [TestMethod]
+        public void ElementIgnoredAtItsPlaceIsRejected()
+        {
+            var doc = XDocument.Parse(ReportXml(ColumnGuid("Orders.ShipName")));
+            var valid = AIReportWriter.ToXmlText(doc);
+            Assert.AreEqual(0, AIReportWriter.GetUnknownElements(valid).Count);
+            Assert.IsNull(AIReportWriter.CheckUnknownElements(valid, null));
+
+            //A restriction inserted in <Elements> (agent of Open Data UK, 30/11): Seal drops it at the loading, the filter does not exist
+            var restriction = doc.Descendants("ReportRestriction").Single();
+            restriction.Remove();
+            doc.Descendants("Elements").First().Add(restriction);
+            var moved = AIReportWriter.ToXmlText(doc);
+            Assert.IsNull(AIReportWriter.CheckDeserialization(moved), "the XML still deserializes: only the new check sees the problem");
+            var error = AIReportWriter.CheckUnknownElements(moved, null);
+            StringAssert.Contains(error, "<ReportRestriction> in /Report/Models/ReportModel/Elements");
+            StringAssert.Contains(error, "/Report/Models/ReportModel/Restrictions");
+
+            //Already in the report saved: a patch of something else is not refused for it
+            Assert.IsNull(AIReportWriter.CheckUnknownElements(moved, moved));
+
+            //An obsolete property of an old report (not an object of Seal) is harmless: a copy of such a report is accepted
+            var old = XDocument.Parse(valid);
+            old.Descendants("ReportModel").First().Add(new XElement("BuildTimeout", "0"));
+            var oldText = AIReportWriter.ToXmlText(old);
+            Assert.AreEqual(1, AIReportWriter.GetUnknownElements(oldText).Count);
+            Assert.IsNull(AIReportWriter.CheckUnknownElements(oldText, null));
+        }
+
+        [TestMethod]
         public void ModelSavedWithoutLimitKeepsItInAPatch()
         {
             var modelGuid = Guid.NewGuid().ToString();

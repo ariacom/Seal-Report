@@ -2659,6 +2659,22 @@
             Deserializes the report XML as Report.LoadFromFile does: returns the cause and the line in error, or null if the report can be read.
             </summary>
         </member>
+        <member name="M:Seal.AI.AIReportWriter.GetUnknownElements(System.String)">
+            <summary>
+            Elements of the report XML that the deserializer does not know at their place (not a property of the class of their parent): Seal ignores them
+            when the report is loaded. Key: path of the element (names of its ancestors and its name, without index), value: class of the parent.
+            </summary>
+        </member>
+        <member name="F:Seal.AI.AIReportWriter.ReportObjectElements">
+            <summary>
+            Elements of the objects of a report: refused when Seal would ignore them at their place
+            </summary>
+        </member>
+        <member name="M:Seal.AI.AIReportWriter.CheckUnknownElements(System.String,System.String)">
+            <summary>
+            Error when the report XML has elements unknown at their place that the report already saved did not have (they would be lost at the loading), null otherwise.
+            </summary>
+        </member>
         <member name="M:Seal.AI.AIReportWriter.EmptyCharts(Seal.Model.Report)">
             <summary>
             Chart views whose model has no Data element with a serie of the chart engine: such a chart renders empty without any error.
