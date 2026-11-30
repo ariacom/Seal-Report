@@ -63,7 +63,9 @@ Follow these steps in order — do not skip the exploration steps.
 - Report back the created report path (exactly as returned by the tool), the row count of the test and a one-line
   summary of what it contains.
 - The result is limited to **5000 records** by default: tell the user. Pass `no_record_limit: true` only when the user
-  explicitly asks for no limit.
+  asks for no limit. When the test says the limit is reached, offer in the same answer to show all the rows (with the
+  real count when you know it), above all for a map, a chart or a total built on detail rows; above about 50,000 rows,
+  offer a filter or a grouping instead. Never remove the limit without the user's agreement.
 
 ## Notes
 

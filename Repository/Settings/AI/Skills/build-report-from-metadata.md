@@ -204,7 +204,12 @@ one restriction per value joined by AND (no row) and never `Contains` with a lis
   `<SerieDefinition>Splitter</SerieDefinition>`. `Chart Echarts` and `Chart Scottplot`
   have no mapping usable here: use `Chart JS` for a status chart.
 - **Record limit**: models are limited to 5000 records by default; pass
-  `no_record_limit: true` only if the user explicitly asks. Tell the user.
+  `no_record_limit: true` only if the user asks. When the test says the limit is
+  reached, tell the user and offer, in the same answer, to show all the rows (with
+  the real count when you know it, e.g. a follow-up « Show all the 14,257 assets »),
+  above all for a map, a chart or a total built on detail rows: a partial result
+  gives a wrong picture. Above about 50,000 rows, offer a filter (criterion, area)
+  or a grouping instead. Never remove the limit without the user's agreement.
 - **Editable criteria** on an existing report: set `Prompt` and keep the current
   values as defaults.
 - **Only describe what is saved.** If part of the request cannot be done, say so.

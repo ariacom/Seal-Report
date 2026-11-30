@@ -1323,7 +1323,8 @@ namespace Seal.AI
                     {
                         var rows = m.ResultTable == null ? 0 : m.ResultTable.Rows.Count;
                         test.Append($"\r\n- model '{m.Name}': {rows} row(s)");
-                        if (m.MaxNumberOfRecords > 0 && rows >= m.MaxNumberOfRecords) test.Append($" (the limit of {m.MaxNumberOfRecords} records is reached: the real result is larger)");
+                        //Limit reached: the agent offers to remove it (a map, a chart or a total on detail rows is otherwise wrong), never removes it alone
+                        if (m.MaxNumberOfRecords > 0 && rows >= m.MaxNumberOfRecords) test.Append($" (the limit of {m.MaxNumberOfRecords} records is reached: the real result is larger; tell the user and offer to show all the rows, with no_record_limit once he agrees, or a filter or a grouping for a very large result)");
                         if (rows == 0) noRow = true;
                         else
                         {
