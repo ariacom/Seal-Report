@@ -37,6 +37,8 @@
     $(document).ready(function () {
         var dt = $('#@("dt_" + view.IdSuffix)');
         try {
+            //not twice for the same table: the same result injected again before its scripts ran (execution in the current window)
+            if (dt.length && $.fn.dataTable.isDataTable(dt[0])) return;
             if (dt != null && @Helper.ToJS(enabled) && !@Helper.ToJS(report.PrintLayout))
             {
                 var dto = dt.DataTable({
@@ -88,7 +90,7 @@
                     if (dto.order().length > 0) $(dto.table().container()).find('.report_sort_icon').remove();
                 });
                 </text>}
-               initNavCells('@report.ExecutionGUID', '[viewid="@(view.ViewId)"]');
+               initNavCells('[viewid="@(view.ViewId)"]');
             }
     }
     catch (e) { };

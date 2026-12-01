@@ -287,14 +287,16 @@ function initNavCells(parentSelector) {
     //th: page values of the Model Detail view
     var selector = "td:not([navigation='']),th[navigation]:not([navigation=''])";
     if (parentSelector) selector = parentSelector + " td:not([navigation=''])," + parentSelector + " th[navigation]:not([navigation=''])";
+    //handlers replaced, not added: the function is called by mainInit for every report shown and by each data table
     $(selector)
-        .mouseenter(function (e) {
+        .off("mouseenter.navcell mouseleave.navcell")
+        .on("mouseenter.navcell", function (e) {
             var nav = $(this).attr("navigation");
             if (nav) {
                 showPopupNavMenu($(this), nav, false);
             }
         })
-        .mouseleave(function () {
+        .on("mouseleave.navcell", function () {
             $("#nav_popupmenu").hide();
         });
 }
@@ -380,8 +382,40 @@ function showHideNavbar() {
 }
 
 
+//Content of a report replaced (execution in the current window of the Web Report Server, navigation): the DataTables
+//of the replaced content are destroyed first (instance with its rows, window handlers of FixedHeader and Responsive),
+//so are the ones whose table is not in the document anymore. DataTables keeps an instance until destroy() is called.
+function destroyDataTables(parent) {
+    if (typeof $ === "undefined" || !$.fn.dataTable) return;
+    var parentNode = parent ? $(parent)[0] : null;
+    $.each($.fn.dataTable.tables(), function (i, table) {
+        if (!document.body.contains(table) || (parentNode && parentNode.contains(table))) {
+            try { new $.fn.dataTable.Api(table).destroy(true); } catch (e) { }
+        }
+    });
+}
+
+function setReportContent(selector, html) {
+    destroyDataTables(selector);
+    $(selector).html(html);
+}
+
+//Execution in the current window: before another report replaces the one shown, its polling and its refresh are stopped,
+//and the answers still expected for it are ignored (they check that the execution GUID did not change)
+function resetReportExecution() {
+    if (_executionTimer) clearTimeout(_executionTimer);
+    if (_refreshTimer) clearInterval(_refreshTimer);
+    _executionTimer = null;
+    _refreshTimer = null;
+    _inExecution = false;
+    window._executionGUID = null;
+    destroyDataTables("#report-body");
+}
+
 //next refresh of the execution, planned when the previous one is done: no overlapping requests (an older answer could overwrite newer messages)
 function scheduleExecuteTimer() {
+    //a single polling loop: a timer still planned is replaced
+    if (_executionTimer) clearTimeout(_executionTimer);
     _executionTimer = setTimeout(function () { executeTimer(); }, 1200);
 }
 
@@ -389,23 +423,32 @@ function executeTimer() {
     if (_executionTimer != null) {
         var $messages = $("#execution_messages");
         var $form = $("#header_form");
+        //execution followed by this request: if another report replaced it meanwhile (execution in the current window),
+        //the answer is ignored and the polling stops. Otherwise a second loop would follow the new report and its result
+        //would be injected twice (DataTables 'Cannot reinitialise DataTable').
+        var guid = _executionGUID;
         $form.attr("action", _urlPrefix + "ActionRefreshReport");
         if (_urlPrefix != "") {
             var next = true;
-            $.post(_urlPrefix + "ActionRefreshReport", { execution_guid: _executionGUID })
+            $.post(_urlPrefix + "ActionRefreshReport", { execution_guid: guid })
                 .done(function (data) {
+                    if (guid !== _executionGUID) {
+                        next = false;
+                        return;
+                    }
                     if (data.result_ready) {
                         next = false;
-                        if (_executionGUID != null) {
+                        if (guid != null) {
                             if (_reportStandalone) {
                                 $form.attr("action", _urlPrefix + "Result");
                                 $form.submit();
                             }
                             else {
                                 //Execution from the menu
-                                $.post(_urlPrefix + "Result", { execution_guid: _executionGUID })
+                                $.post(_urlPrefix + "Result", { execution_guid: guid })
                                     .done(function (data) {
-                                        $("#report-body").html(data);
+                                        if (guid !== _executionGUID) return;
+                                        setReportContent("#report-body", data);
                                         processReportExecuted();
                                     });
                             }
@@ -434,8 +477,8 @@ function executeTimer() {
                     }
                 })
                 .always(function () {
-                    //not if the execution is finished or the report body has been replaced (timer reset)
-                    if (next && _executionTimer != null) scheduleExecuteTimer();
+                    //not if the execution is finished or the report body has been replaced (timer reset, other execution GUID)
+                    if (next && _executionTimer != null && guid === _executionGUID) scheduleExecuteTimer();
                 });
         }
         else {
@@ -522,9 +565,11 @@ function executeReport(nav, formName) {
 
     form.attr("target", "");
     if (_urlPrefix != "") {
+        var guid = _executionGUID;
         $.post(url, form.serialize()).done(function (data) {
-            if (nav != null) {
-                $(_reportStandalone ? 'body' : '#report-body').html(data);
+            //not if another report replaced this one meanwhile (execution in the current window)
+            if (nav != null && guid === _executionGUID) {
+                setReportContent(_reportStandalone ? 'body' : '#report-body', data);
             }
         });
     }
@@ -588,6 +633,9 @@ function replaceRestrictions(html) {
 }
 
 function mainInit() {
+    //timers of the content replaced (execution in the current window): stopped, not only forgotten
+    if (_executionTimer) clearTimeout(_executionTimer);
+    if (_refreshTimer) clearInterval(_refreshTimer);
     _executionTimer = null;
     _refreshTimer = null;
     _prevScrollpos = window.pageYOffset;
@@ -765,9 +813,11 @@ function mainInit() {
                                     else {
                                         //Execution from the menu
                                         _main.toggleFoldersReport(true);
+                                        var guid = _executionGUID;
                                         $.post(_urlPrefix + "HtmlResultFile", { execution_guid: $(this).attr("execution_guid") })
                                             .done(function (data) {
-                                                $("#report-body").html(data);
+                                                if (guid !== _executionGUID) return;
+                                                setReportContent("#report-body", data);
                                                 processReportExecuted();
                                             });
                                     }

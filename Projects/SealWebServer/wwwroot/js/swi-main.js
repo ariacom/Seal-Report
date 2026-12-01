@@ -29,6 +29,8 @@ class SWIMain {
         this._folderpath = "\\";
         this._reportPath = "";
         this._lastReport = new Object();
+        //Report executions requested in the current window: only the answer of the last one is shown
+        this._reportRequest = 0;
         this._currentView = "folders";
         this._newWindow = true;
         this._reportIcon = "";
@@ -729,6 +731,10 @@ class SWIMain {
     }
     executeReportFromMenu(path, viewGUID, outputGUID, name) {
         $(".navbar-header,#navbar").addClass("disabled");
+        //Report shown before: its polling and refresh are stopped, its pending answers ignored, its DataTables destroyed
+        //(only its timers: the ones of the page, e.g. the AI Agent panel, keep running)
+        const request = ++_main._reportRequest;
+        resetReportExecution();
         $(".fixedHeader-floating").empty();
         $("#report-body").empty();
         $(window).unbind("scroll");
@@ -745,15 +751,13 @@ class SWIMain {
         //opacity 1: without the class, the folders/report transition of toggleFoldersReport() would leave them faded
         $reportControls.removeClass("reportview").css("opacity", "1");
         _main.toggleFoldersReport(true);
-        //clear all timers
-        var maxId = setTimeout(function () { }, 0);
-        for (var i = 0; i < maxId; i += 1) {
-            clearTimeout(i);
-        }
         _gateway.ExecuteReportFromMenu(_main._reportPath, viewGUID, outputGUID, function (data) {
+            //another report was requested meanwhile (quick clicks): its answer is the one shown
+            if (request !== _main._reportRequest)
+                return;
             _main.toggleFoldersReport(true);
             $(".navbar-header,#navbar").removeClass("disabled");
-            $("#report-body").html(data);
+            setReportContent("#report-body", data);
             initScrollReport();
             _main.enableControls();
             SWIUtil.HideModal($waitDialog);
@@ -763,6 +767,8 @@ class SWIMain {
             }, 1000);
         }, function (data) {
             //Error: message, then the login page if the session was lost, otherwise back to the folders
+            if (request !== _main._reportRequest)
+                return;
             $(".navbar-header,#navbar").removeClass("disabled");
             SWIUtil.HideModal($waitDialog);
             SWIUtil.ShowMessage("alert-danger", data.error, 0);

@@ -135,10 +135,13 @@
         var currencySymbol = '@Raw(Helper.ToJS(view.CultureInfo.NumberFormat.CurrencySymbol))';
 
         //d3 formatting
-        String.prototype.replaceAll = function (find, replace) {
-            var str = this;
-            return str.replace(new RegExp(find.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&'), 'g'), replace);
-        };
+        //only for a browser without the native replaceAll: the polyfill handles a string only, a library calling it with a regex would fail
+        if (!String.prototype.replaceAll) {
+            String.prototype.replaceAll = function (find, replace) {
+                var str = this;
+                return str.replace(new RegExp(find.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&'), 'g'), replace);
+            };
+        }
         String.prototype.valueFormat = function (value) {
             var str = this;
             return str.replace('.', "_").replaceAll(',', thousandSeparator).replaceAll('$', currencySymbol).replace('_', decimalSeparator);
@@ -147,8 +150,15 @@
             return parseFloat(this.replaceAll(',', '').replace(/\s+/g, ''));
         };
 
-        $.fn.dataTable.moment(shortDateFormat);
-        $.fn.dataTable.moment(shortDateTimeFormat);
+        //date sorting: each call adds a type detection to DataTables, kept for the page. In the current window of the Web Report Server,
+        //every report shown would add 2 more (each cell parsed by all of them): a format is registered once
+        if (!window._dtMomentFormats) window._dtMomentFormats = {};
+        [shortDateFormat, shortDateTimeFormat].forEach(function (format) {
+            if (!window._dtMomentFormats[format]) {
+                window._dtMomentFormats[format] = true;
+                $.fn.dataTable.moment(format);
+            }
+        });
         $.extend(true, $.fn.dataTable.defaults, {
             responsive: {
                 details: {
