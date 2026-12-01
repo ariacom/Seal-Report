@@ -642,20 +642,21 @@ namespace Seal.Model
         /// <summary>
         /// Load the user profile from its file. Without the right to edit the profile (EditProfile of the default group), the options of the profile
         /// (culture, startup, execution mode, default connections) are those of the group: the values saved before are ignored.
+        /// Without the right to choose the connections (EditConnections), the default connections saved before are ignored.
         /// </summary>
         public void LoadProfile()
         {
             if (File.Exists(ProfilePath)) Profile = SecurityUserProfile.LoadFromFile(ProfilePath);
             Profile.Path = ProfilePath;
-            if (DefaultGroup != null && !DefaultGroup.EditProfile)
+            if (!EditProfile)
             {
                 Profile.Culture = "";
                 Profile.OnStartup = StartupOptions.Default;
                 Profile.StartUpReport = "";
                 Profile.StartupReportName = "";
                 Profile.ExecutionMode = ExecutionMode.Default;
-                Profile.Connections.Clear();
             }
+            if (!EditConnections) Profile.Connections.Clear();
         }
 
         /// <summary>
@@ -770,6 +771,17 @@ namespace Seal.Model
             get
             {
                 return DefaultGroup?.EditProfile ?? false;
+            }
+        }
+
+        /// <summary>
+        /// True if user can choose in his profile the default connections of the data sources: right of the default group, with the right to edit the profile
+        /// </summary>
+        public bool EditConnections
+        {
+            get
+            {
+                return EditProfile && DefaultGroup.EditConnections;
             }
         }
 

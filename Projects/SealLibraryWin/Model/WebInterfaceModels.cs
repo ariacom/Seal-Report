@@ -23,6 +23,7 @@ namespace Seal.Model
         public string folder;
         public bool showfolders;
         public bool editprofile;
+        public bool editconnections;
         public bool changepassword;
         public bool showresetpassword;
         public string usertag;

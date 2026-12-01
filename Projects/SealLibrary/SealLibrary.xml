@@ -20369,6 +20369,11 @@
             Web Report Server: If true, the user can edit his profile (default culture, startup report, etc.).
             </summary>
         </member>
+        <member name="P:Seal.Model.SecurityGroup.EditConnections">
+            <summary>
+            Web Report Server: If true and if the user can edit his profile, he can choose the connection used by default for the data sources having several connections.
+            </summary>
+        </member>
         <member name="P:Seal.Model.SecurityGroup.AgentGUIDs">
             <summary>
             Web Report Server: The GUIDs of the AI Agents assigned to users of this group. Leave empty to disable the AI Agent for this group.
@@ -20861,6 +20866,7 @@
             <summary>
             Load the user profile from its file. Without the right to edit the profile (EditProfile of the default group), the options of the profile
             (culture, startup, execution mode, default connections) are those of the group: the values saved before are ignored.
+            Without the right to choose the connections (EditConnections), the default connections saved before are ignored.
             </summary>
         </member>
         <member name="M:Seal.Model.SecurityUser.SaveProfile">
@@ -20908,6 +20914,11 @@
         <member name="P:Seal.Model.SecurityUser.EditProfile">
             <summary>
             True if user can edit his profile: right of the default group, as checked when the profile is loaded and saved
+            </summary>
+        </member>
+        <member name="P:Seal.Model.SecurityUser.EditConnections">
+            <summary>
+            True if user can choose in his profile the default connections of the data sources: right of the default group, with the right to edit the profile
             </summary>
         </member>
         <member name="P:Seal.Model.SecurityUser.CanUseWebSchedules">

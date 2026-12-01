@@ -121,7 +121,8 @@ namespace SealWebServer.Controllers
                 else if (WebUser.Profile.OnStartup == StartupOptions.ExecuteReport)
                 {
                     reportToExecute = WebUser.Profile.StartUpReport;
-                    reportToExecuteName = WebUser.Profile.StartupReportName;
+                    //The name is optional: name of the report by default, as for the startup report of the group
+                    reportToExecuteName = string.IsNullOrEmpty(WebUser.Profile.StartupReportName) ? Repository.TranslateFileName(reportToExecute ?? "") : WebUser.Profile.StartupReportName;
                 }
             }
             else
@@ -149,6 +150,7 @@ namespace SealWebServer.Controllers
                 folder = WebUser.Profile.LastFolder,
                 showfolders = WebUser.ShowFoldersView,
                 editprofile = WebUser.EditProfile,
+                editconnections = WebUser.EditConnections,
                 usertag = WebUser.Tag,
                 onstartup = WebUser.Profile.OnStartup,
                 startupreport = WebUser.Profile.StartUpReport,
@@ -196,9 +198,9 @@ namespace SealWebServer.Controllers
                 }
             }
 
-            //Set default connections if several 
+            //Set default connections if several: only for a user who can choose them (the connections of the sources are not sent otherwise)
             profile.sources = new List<SWIMetaSource>();
-            foreach (var source in Repository.Sources.Where(i => i.Connections.Count > 1))
+            foreach (var source in Repository.Sources.Where(i => i.Connections.Count > 1 && profile.editconnections))
             {
                 var swiSource = new SWIMetaSource() { GUID = source.GUID, name = source.Name, connectionGUID = source.ConnectionGUID };
                 var defaultConnection = WebUser.Profile.Connections.FirstOrDefault(i => i.SourceGUID == source.GUID);
@@ -1420,6 +1422,12 @@ namespace SealWebServer.Controllers
                 var onStartupVal = StartupOptions.Default;
                 if (Enum.TryParse(onStartup, out onStartupVal))
                 {
+                    //The startup report must be a report that the user can execute (error if not found or no right)
+                    if (onStartupVal == StartupOptions.ExecuteReport)
+                    {
+                        if (string.IsNullOrEmpty(startupReport)) throw new Exception(Translate("No report to execute at startup"));
+                        startupReport = getFileDetail(startupReport).path;
+                    }
                     WebUser.Profile.OnStartup = onStartupVal;
                     WebUser.Profile.StartUpReport = startupReport;
                     WebUser.Profile.StartupReportName = startupReportName;
@@ -1431,8 +1439,9 @@ namespace SealWebServer.Controllers
                     WebUser.Profile.ExecutionMode = execMode;
                 }
 
+                //Without the right to choose the connections, the connections sent are ignored
                 WebUser.Profile.Connections.Clear();
-                foreach (var connection in connections)
+                foreach (var connection in WebUser.EditConnections ? connections ?? new string[0] : new string[0])
                 {
                     var guids = connection.Replace("\r\n", "\n").Replace("\r", "\n").Split('\n');
                     if (guids.Length == 2) WebUser.Profile.Connections.Add(new DefaultConnection() { SourceGUID = guids[0], ConnectionGUID = guids[1] });

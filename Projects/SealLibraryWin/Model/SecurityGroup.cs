@@ -49,6 +49,7 @@ namespace Seal.Model
                 GetProperty("Weight").SetIsBrowsable(true);
                 GetProperty("ShowErrorDetail").SetIsBrowsable(true);
                 GetProperty("EditProfile").SetIsBrowsable(true);
+                GetProperty("EditConnections").SetIsBrowsable(true);
                 GetProperty("AgentGUIDs").SetIsBrowsable(true);
                 GetProperty("Culture").SetIsBrowsable(true);
                 GetProperty("LogoName").SetIsBrowsable(true);
@@ -291,6 +292,15 @@ namespace Seal.Model
         [Category("Options"), DisplayName("\t\tEdit profile"), Description("Web Report Server: If true, the user can edit his profile (default culture, startup report, etc.)."), Id(2, 3)]
 #endif
         public bool EditProfile { get; set; } = true;
+
+        /// <summary>
+        /// Web Report Server: If true and if the user can edit his profile, he can choose the connection used by default for the data sources having several connections.
+        /// </summary>
+#if WINDOWS
+        [DefaultValue(true)]
+        [Category("Options"), DisplayName("\t\tChoose connections"), Description("Web Report Server: If true and if the user can edit his profile, he can choose in his profile the connection used for the data sources having several connections. Set it to false for the end users: they would see and could select every connection of the sources they can access."), Id(5, 3)]
+#endif
+        public bool EditConnections { get; set; } = true;
 
         /// <summary>
         /// Web Report Server: The GUIDs of the AI Agents assigned to users of this group. Leave empty to disable the AI Agent for this group.

@@ -238,9 +238,13 @@ namespace SWIUtil {
         });
     }
 
+    //Last menu received (favorites and recent reports), proposed as startup report in the profile
+    export var _menu: any = null;
+
     export function RefreshMenu(main : any) {
         //Menu
         _gateway.GetRootMenu(function (menu) {
+            _menu = menu;
             if (menu.favorites.length != 0 || menu.recentreports.length != 0) $("#menu-main-button").removeClass("disabled");
             else $("#menu-main-button").addClass("disabled");
 
@@ -517,10 +521,10 @@ namespace SWIUtil {
                 if (profile.editprofile) {
                     var onstartup = $("#onstartup-select").val() as string;
                     var startupreport = profile.startupreport;
-                    if (onstartup == "4") {
+                    if (onstartup.startsWith("r")) {
+                        //Report chosen in the favorites or the recent reports
+                        startupreport = startupCandidates[parseInt(onstartup.substring(1))].path;
                         onstartup = "3"; //Execute report
-                        startupreport = _main._lastReport.path;
-
                     }
                     var startupreportname = $("#onstartup-reportname").val() as string;
                     var executionmode = $("#executionmode-select").val() as string;
@@ -546,11 +550,33 @@ namespace SWIUtil {
             $select.append(SWIUtil.GetOption("0", SWIUtil.tr("Default startup"), profile.onstartup));
             $select.append(SWIUtil.GetOption("1", SWIUtil.tr("Do not execute report"), profile.onstartup));
             $select.append(SWIUtil.GetOption("2", SWIUtil.tr("Execute the last report"), profile.onstartup));
-            if (profile.startupreportname) $select.append(SWIUtil.GetOption("3", SWIUtil.tr("Execute the report") + " '" + profile.report + "'", profile.onstartup));
-            if (_main._lastReport.name && _main._lastReport.name != profile.startupreportname) $select.append(SWIUtil.GetOption("4", SWIUtil.tr("Execute the report") + " '" + _main._lastReport.path + "'", profile.onstartup));
-            $select.selectpicker();
+            //Startup report of the profile (its name is optional)
+            var fileName = function (path: string) { return path.substring(path.replace(/\\/g, "/").lastIndexOf("/") + 1).replace(/\.[^.]*$/, ""); };
+            //GetOption sets the text as HTML: the names of the reports are encoded
+            var encode = function (text: string) { return $("<div>").text(text).html(); };
+            if (profile.startupreport) $select.append(SWIUtil.GetOption("3", SWIUtil.tr("Execute the report") + " '" + encode(profile.startupreportname || fileName(profile.startupreport)) + "'", profile.onstartup).attr("data-subtext", profile.startupreport));
+            //Reports proposed in a searchable list: the favorites, then the last report executed and the recent reports (each report once)
+            var startupCandidates: any[] = [];
+            var addCandidates = function (label: string, items: any[]) {
+                var $group = $("<optgroup>").attr("label", label);
+                items.forEach(function (item: any) {
+                    if (!item || !item.path || item.path == profile.startupreport || startupCandidates.some(function (c) { return c.path == item.path; })) return;
+                    startupCandidates.push({ path: item.path, name: item.name || fileName(item.path) });
+                    $group.append(SWIUtil.GetOption("r" + (startupCandidates.length - 1), encode(item.name || fileName(item.path)), "").attr("data-subtext", item.path));
+                });
+                if ($group.children().length > 0) $select.append($group);
+            };
+            addCandidates(SWIUtil.tr("Favorites"), _menu ? _menu.favorites : []);
+            addCandidates(SWIUtil.tr("Recents"), [_main._lastReport].concat(_menu ? _menu.recentreports : []));
+            $select.selectpicker({ liveSearch: true, showSubtext: true });
 
             $("#onstartup-reportname").val(profile.startupreportname);
+            //The name follows the report chosen: a new report does not take the name of the previous startup report
+            $select.unbind("change").on("change", function () {
+                var val = $(this).val() as string;
+                if (val.startsWith("r")) $("#onstartup-reportname").val(startupCandidates[parseInt(val.substring(1))].name);
+                else if (val == "3") $("#onstartup-reportname").val(profile.startupreportname);
+            });
 
             $select = $("#executionmode-select");
             $select.selectpicker("destroy");
@@ -588,7 +614,7 @@ namespace SWIUtil {
 
             const $connections = $("#default-connections");
             $("#default-connections").empty();
-            if (profile.sources.length === 0 || !profile.editprofile) {
+            if (profile.sources.length === 0 || !profile.editconnections) {
                 $("#default-connections").parent().hide();
                 $("#default-connections-title").parent().hide();
             }

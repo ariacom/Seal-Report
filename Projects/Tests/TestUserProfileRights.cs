@@ -15,11 +15,11 @@ namespace Test
     [TestClass]
     public class TestUserProfileRights
     {
-        SecurityUser newUser(bool editProfile)
+        SecurityUser newUser(bool editProfile, bool editConnections = true)
         {
             var repository = Repository.Create();
             var security = new SealSecurity() { Repository = repository, UseCustomScript = true };
-            security.Groups.Add(new SecurityGroup() { Name = "Abonnés", Weight = 1, EditProfile = editProfile, Culture = "French" });
+            security.Groups.Add(new SecurityGroup() { Name = "Abonnés", Weight = 1, EditProfile = editProfile, EditConnections = editConnections, Culture = "French" });
             //Group of lower weight that keeps the default EditProfile = true: the right is the one of the default group
             security.Groups.Add(new SecurityGroup() { Name = "Palier", Weight = 0 });
             security.Script = @"@{
@@ -55,6 +55,7 @@ namespace Test
             try
             {
                 Assert.IsFalse(user.EditProfile);
+                Assert.IsFalse(user.EditConnections);
                 saveOptions(user);
                 user.LoadProfile();
                 Assert.AreEqual("", user.Profile.Culture);
@@ -76,12 +77,34 @@ namespace Test
         }
 
         [TestMethod]
+        public void ConnectionsIgnoredWithoutTheirRight()
+        {
+            var user = newUser(true, false);
+            try
+            {
+                Assert.IsTrue(user.EditProfile);
+                Assert.IsFalse(user.EditConnections);
+                saveOptions(user);
+                user.LoadProfile();
+                //The other options are kept
+                Assert.AreEqual("German", user.Profile.Culture);
+                Assert.AreEqual(StartupOptions.ExecuteReport, user.Profile.OnStartup);
+                Assert.AreEqual(0, user.Profile.Connections.Count);
+            }
+            finally
+            {
+                cleanup(user);
+            }
+        }
+
+        [TestMethod]
         public void OptionsKeptWithTheRight()
         {
             var user = newUser(true);
             try
             {
                 Assert.IsTrue(user.EditProfile);
+                Assert.IsTrue(user.EditConnections);
                 saveOptions(user);
                 user.LoadProfile();
                 Assert.AreEqual("German", user.Profile.Culture);
