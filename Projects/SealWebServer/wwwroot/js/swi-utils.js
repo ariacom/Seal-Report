@@ -496,7 +496,8 @@ var SWIUtil;
             $outputPanel.hide();
             $("#profile-user").val(profile.name);
             $("#profile-groups").val(profile.group.replaceAll(";", "\r"));
-            SWIUtil.ShowHideControl($("#profile-change-password-option"), profile.editprofile && profile.changepassword);
+            //The password can be changed also without the right to edit the options of the profile
+            SWIUtil.ShowHideControl($("#profile-change-password-option"), profile.changepassword);
             //Account links: the server redirects with a ticket signed for the user
             var $accountLinks = $("#profile-account-links").empty();
             var accountLinks = profile.accountlinks || [];
@@ -507,7 +508,7 @@ var SWIUtil;
             });
             SWIUtil.ShowHideControl($("#profile-account-links-option"), accountLinks.length > 0);
             SWIUtil.HideModal($waitDialog);
-            if (profile.editprofile && profile.changepassword) {
+            if (profile.changepassword) {
                 $("#profile-change-password").unbind("click").on("click", function (e) {
                     SWIUtil.HideModal($("#profile-dialog"));
                     $("#change-password-error").addClass("d-none").html("");

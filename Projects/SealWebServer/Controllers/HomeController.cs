@@ -157,8 +157,8 @@ namespace SealWebServer.Controllers
                     //New session key after the authentication (session fixation)
                     renewSessionKey();
                     //Load profile (a guest keeps the profile of his session)
-                    if (!WebUser.IsGuest && System.IO.File.Exists(WebUser.ProfilePath)) WebUser.Profile = SecurityUserProfile.LoadFromFile(WebUser.ProfilePath);
-                    WebUser.Profile.Path = WebUser.ProfilePath;
+                    if (!WebUser.IsGuest) WebUser.LoadProfile();
+                    else WebUser.Profile.Path = WebUser.ProfilePath;
                 }
             }
 

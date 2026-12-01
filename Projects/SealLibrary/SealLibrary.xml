@@ -20857,9 +20857,15 @@
             Constructor
             </summary>
         </member>
+        <member name="M:Seal.Model.SecurityUser.LoadProfile">
+            <summary>
+            Load the user profile from its file. Without the right to edit the profile (EditProfile of the default group), the options of the profile
+            (culture, startup, execution mode, default connections) are those of the group: the values saved before are ignored.
+            </summary>
+        </member>
         <member name="M:Seal.Model.SecurityUser.SaveProfile">
             <summary>
-            Save the user profile
+            Save the user profile (recent reports, favorites, last folder, AI panel...), also without the right to edit its options
             </summary>
         </member>
         <member name="P:Seal.Model.SecurityUser.PersonalFolderRight">
@@ -20901,7 +20907,7 @@
         </member>
         <member name="P:Seal.Model.SecurityUser.EditProfile">
             <summary>
-            True if user can edit his profile
+            True if user can edit his profile: right of the default group, as checked when the profile is loaded and saved
             </summary>
         </member>
         <member name="P:Seal.Model.SecurityUser.CanUseWebSchedules">

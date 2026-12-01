@@ -640,13 +640,32 @@ namespace Seal.Model
         }
 
         /// <summary>
-        /// Save the user profile
+        /// Load the user profile from its file. Without the right to edit the profile (EditProfile of the default group), the options of the profile
+        /// (culture, startup, execution mode, default connections) are those of the group: the values saved before are ignored.
+        /// </summary>
+        public void LoadProfile()
+        {
+            if (File.Exists(ProfilePath)) Profile = SecurityUserProfile.LoadFromFile(ProfilePath);
+            Profile.Path = ProfilePath;
+            if (DefaultGroup != null && !DefaultGroup.EditProfile)
+            {
+                Profile.Culture = "";
+                Profile.OnStartup = StartupOptions.Default;
+                Profile.StartUpReport = "";
+                Profile.StartupReportName = "";
+                Profile.ExecutionMode = ExecutionMode.Default;
+                Profile.Connections.Clear();
+            }
+        }
+
+        /// <summary>
+        /// Save the user profile (recent reports, favorites, last folder, AI panel...), also without the right to edit its options
         /// </summary>
         public bool SaveProfile()
         {
             try
             {
-                if (DefaultGroup.EditProfile && !IsGuest) Profile.SaveToFile();
+                if (!IsGuest) Profile.SaveToFile();
             }
             catch (Exception ex)
             {
@@ -744,13 +763,13 @@ namespace Seal.Model
         }
 
         /// <summary>
-        /// True if user can edit his profile
+        /// True if user can edit his profile: right of the default group, as checked when the profile is loaded and saved
         /// </summary>
         public bool EditProfile
         {
             get
             {
-                return SecurityGroups.Any(group => group.EditProfile);
+                return DefaultGroup?.EditProfile ?? false;
             }
         }
 

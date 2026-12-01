@@ -243,8 +243,7 @@ namespace Seal.AI
             if (grant == null) TokenStore.Touch(token, now);
             try
             {
-                if (System.IO.File.Exists(user.ProfilePath)) user.Profile = SecurityUserProfile.LoadFromFile(user.ProfilePath);
-                user.Profile.Path = user.ProfilePath;
+                user.LoadProfile();
                 //Folder tree of the user, used by the tools (report_list, get_current_folder, file tools): the web interface builds it when the user browses the folders
                 user.SetFolders();
             }
