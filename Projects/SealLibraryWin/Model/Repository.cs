@@ -1841,9 +1841,16 @@ namespace Seal.Model
                             var excelPath = Path.ChangeExtension(path, "xlsx");
                             if (!File.Exists(excelPath)) RepositoryTranslation.InitFromCSV(_translations, path, false);
                         }
-                        foreach (string path in Directory.GetFiles(SettingsFolder, TranslationsExcelPattern))
+                        //Translations.xlsx (standard, replaced by each installation or patch) first, then the other Translations*.xlsx files
+                        //in the order of their names (e.g. Translations.Custom.xlsx): they override the standard texts,
+                        //an empty cell keeps the text loaded before
+                        var excelPaths = Directory.GetFiles(SettingsFolder, TranslationsExcelPattern)
+                            .OrderBy(i => string.Equals(Path.GetFileName(i), "Translations.xlsx", StringComparison.OrdinalIgnoreCase) ? 0 : 1)
+                            .ThenBy(i => Path.GetFileName(i), StringComparer.OrdinalIgnoreCase);
+                        foreach (string path in excelPaths)
                         {
-                            RepositoryTranslation.InitFromExcel(_translations, path, false);
+                            var isStandard = string.Equals(Path.GetFileName(path), "Translations.xlsx", StringComparison.OrdinalIgnoreCase);
+                            RepositoryTranslation.InitFromExcel(_translations, path, false, !isStandard);
                         }
                     }
                 }

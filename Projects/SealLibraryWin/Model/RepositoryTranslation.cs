@@ -72,11 +72,11 @@ namespace Seal.Model
         /// <summary>
         /// Init the list of RepositoryTranslation from the Excel file
         /// </summary>
-        static public void InitFromExcel(Dictionary<string, RepositoryTranslation> translations, string path, bool hasInstance)
+        static public void InitFromExcel(Dictionary<string, RepositoryTranslation> translations, string path, bool hasInstance, bool skipEmptyValues = false)
         {
             try
             {
-                initFromExcel(translations, path, hasInstance);
+                initFromExcel(translations, path, hasInstance, skipEmptyValues);
             }
             catch
             {
@@ -87,7 +87,7 @@ namespace Seal.Model
                         //probably locked with Excel, copy in a temp file to try
                         string newPath = FileHelper.GetTempUniqueFileName(path);
                         File.Copy(path, newPath, true);
-                        initFromExcel(translations, newPath, hasInstance);
+                        initFromExcel(translations, newPath, hasInstance, skipEmptyValues);
                     }
                     catch (Exception ex)
                     {
@@ -168,22 +168,23 @@ namespace Seal.Model
             }
         }
 
-        static private void initFromExcel(Dictionary<string, RepositoryTranslation> translations, string filePath, bool hasInstance)
+        static private void initFromExcel(Dictionary<string, RepositoryTranslation> translations, string filePath, bool hasInstance, bool skipEmptyValues)
         {
             if (File.Exists(filePath))
             {
-                InitFromDataTable(translations, DataTableLoader.FromExcel(filePath), hasInstance);
+                InitFromDataTable(translations, DataTableLoader.FromExcel(filePath), hasInstance, skipEmptyValues);
             }
         }
 
         /// <summary>
-        /// Init translations from a data table 
+        /// Init translations from a data table. The values replace those loaded before; with skipEmptyValues, an empty value
+        /// is ignored (a file overriding some texts of another one leaves the other cells empty)
         /// </summary>
-        static public void InitFromDataTable(Dictionary<string, RepositoryTranslation> translations, DataTable dt, bool hasInstance)
+        static public void InitFromDataTable(Dictionary<string, RepositoryTranslation> translations, DataTable dt, bool hasInstance, bool skipEmptyValues = false)
         {
             List<string> languages = new List<string>();
 
-            if (dt.Rows.Count > 1)
+            if (dt.Rows.Count > 0)
             {
                 int startCol = (hasInstance ? 3 : 2);
                 for (int i = startCol; i < dt.Columns.Count; i++)
@@ -223,6 +224,7 @@ namespace Seal.Model
                     {
                         if (string.IsNullOrEmpty(languages[i])) continue;
                         var value = ExcelHelper.FromCsv(dr[i + startCol].ToString());
+                        if (skipEmptyValues && string.IsNullOrEmpty(value)) continue;
                         if (translation.Translations.ContainsKey(languages[i])) translation.Translations[languages[i]] = value;
                         else translation.Translations.Add(languages[i], value);
                     }
