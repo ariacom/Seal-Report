@@ -911,7 +911,8 @@ namespace Seal.Model
         {
             get
             {
-                if (!Repository.Instance.AIConfiguration.McpServerEnabled) return new List<AIAgentConfiguration>();
+                //MCP server disabled, or no MCP access for the default group of the user
+                if (!Repository.Instance.AIConfiguration.McpServerEnabled || DefaultGroup?.McpAccess == false) return new List<AIAgentConfiguration>();
                 return getAgentConfigurations(a => a.IsMcpAgent);
             }
         }

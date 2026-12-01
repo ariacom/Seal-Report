@@ -129,6 +129,21 @@ namespace Test
                 Assert.IsNotNull(McpGateway.Authenticate("Bearer " + clear, slug, null, out error, out unauthorized)?.Agent);
                 Assert.IsFalse(context.User.AgentConfigurations.Contains(agent), "an agent of the MCP channel is not in the web chat");
 
+                //Group without MCP access: no MCP agent, the web chat keeps the agent
+                agent.Channel = AIAgentChannel.WebAndMcp;
+                _group.McpAccess = false;
+                try
+                {
+                    Assert.IsNull(McpGateway.Authenticate("Bearer " + clear, slug, null, out error, out unauthorized)?.Agent);
+                    Assert.AreEqual(0, context.User.McpAgentConfigurations.Count);
+                    Assert.IsTrue(context.User.AgentConfigurations.Contains(agent));
+                }
+                finally
+                {
+                    _group.McpAccess = true;
+                    agent.Channel = AIAgentChannel.Mcp;
+                }
+
                 //Login removed from the group: refused even with a valid token
                 _login.GroupIds.Clear();
                 Assert.IsNull(McpGateway.Authenticate("Bearer " + clear, slug, null, out error, out unauthorized));

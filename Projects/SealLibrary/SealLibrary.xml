@@ -20379,6 +20379,11 @@
             Web Report Server: The GUIDs of the AI Agents assigned to users of this group. Leave empty to disable the AI Agent for this group.
             </summary>
         </member>
+        <member name="P:Seal.Model.SecurityGroup.McpAccess">
+            <summary>
+            Web Report Server: If false, the users of this group have no access to the MCP server, even with agents of the channel MCP or Web and MCP: no tab 'MCP Access' in the profile, no access token, the MCP calls are refused. The web chat is not changed.
+            </summary>
+        </member>
         <member name="M:Seal.Model.SecurityGroup.ShouldSerializeAgentGUIDs">
             <summary>
             Serialize AgentGUIDs only if not empty

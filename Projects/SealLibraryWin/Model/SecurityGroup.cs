@@ -51,6 +51,7 @@ namespace Seal.Model
                 GetProperty("EditProfile").SetIsBrowsable(true);
                 GetProperty("EditConnections").SetIsBrowsable(true);
                 GetProperty("AgentGUIDs").SetIsBrowsable(true);
+                GetProperty("McpAccess").SetIsBrowsable(true);
                 GetProperty("Culture").SetIsBrowsable(true);
                 GetProperty("LogoName").SetIsBrowsable(true);
                 GetProperty("PersFolderRight").SetIsBrowsable(true);
@@ -310,6 +311,15 @@ namespace Seal.Model
         [Editor(typeof(StringListEditor), typeof(UITypeEditor))]
 #endif
         public List<string> AgentGUIDs { get; set; } = new List<string>();
+
+        /// <summary>
+        /// Web Report Server: If false, the users of this group have no access to the MCP server, even with agents of the channel MCP or Web and MCP: no tab 'MCP Access' in the profile, no access token, the MCP calls are refused. The web chat is not changed.
+        /// </summary>
+#if WINDOWS
+        [DefaultValue(true)]
+        [Category("AI Agents"), DisplayName("MCP access"), Description("Web Report Server: If false, the users of this group have no access to the MCP server, even with agents of the channel MCP or Web and MCP: no tab 'MCP Access' in the profile, no access token, the MCP calls are refused. The web chat is not changed."), Id(2, 2)]
+#endif
+        public bool McpAccess { get; set; } = true;
         /// <summary>
         /// Serialize AgentGUIDs only if not empty
         /// </summary>
