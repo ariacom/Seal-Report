@@ -188,6 +188,8 @@ namespace Seal.Model
             get
             {
                 if (!string.IsNullOrEmpty(FinalValue)) return FinalValue;
+                var link = LinkHTML;
+                if (link != null) return link;
                 var value = DisplayValue;
                 if (Element != null && !Element.ContainsHtml)
                 {
@@ -196,6 +198,25 @@ namespace Seal.Model
                     value = HttpUtility.HtmlEncode(value);
                 }
                 return value.Replace("\r", "").Replace("\n", "<br>");
+            }
+        }
+
+        /// <summary>
+        /// Link to the address of the cell, opened in a new tab, if the MetaColumn of the element has a Link text and the value starts with 'http://' or 'https://'. Null otherwise (titles and totals included).
+        /// </summary>
+        public string LinkHTML
+        {
+            get
+            {
+                if (IsTitle || IsTotal || IsSubTotal || IsTotalTotal || Element == null || Value == null || Value == DBNull.Value) return null;
+                var linkText = Element.MetaColumn?.LinkText;
+                if (string.IsNullOrEmpty(linkText)) return null;
+                var url = Value.ToString().Trim();
+                if (!url.StartsWith("https://", StringComparison.OrdinalIgnoreCase) && !url.StartsWith("http://", StringComparison.OrdinalIgnoreCase)) return null;
+                var report = Element.Model?.Report;
+                if (report != null && report.ExecutionView != null) linkText = report.TranslateElementLinkText(Element);
+                var text = HttpUtility.HtmlEncode(linkText.Replace("{0}", url));
+                return $"<a href=\"{HttpUtility.HtmlAttributeEncode(url)}\" target=\"_blank\" rel=\"noopener noreferrer\">{text} <span class=\"fa-solid fa-arrow-up-right-from-square small\"></span></a>";
             }
         }
 

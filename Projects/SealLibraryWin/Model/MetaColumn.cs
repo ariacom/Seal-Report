@@ -45,6 +45,7 @@ namespace Seal.Model
                 GetProperty("DisplayOrder").SetIsBrowsable(true);
                 GetProperty("CssClass").SetIsBrowsable(true);
                 GetProperty("CssStyle").SetIsBrowsable(true);
+                GetProperty("LinkText").SetIsBrowsable(Type == ColumnType.Text || Type == ColumnType.Default);
                 GetProperty("Format").SetIsBrowsable(true);
                 GetProperty("EnumGUID").SetIsBrowsable(true);
                 GetProperty("DrillChildren").SetIsBrowsable(true);
@@ -252,6 +253,19 @@ namespace Seal.Model
         [TypeConverter(typeof(CssStyleConverter))]
 #endif
         public string CssStyle { get; set; } = null;
+
+        /// <summary>
+        /// If not empty, the values starting with 'http://' or 'https://' are shown in the HTML results as a link opened in a new tab, with this text (e.g. 'Open on the register'). Use '{0}' to show the address. The exports (Excel, CSV) keep the address. Not applied if the cell is set by a cell script.
+        /// </summary>
+#if WINDOWS
+        [Category("Display"), DisplayName("Link text"), Description("If not empty, the values starting with 'http://' or 'https://' are shown in the HTML results as a link opened in a new tab, with this text (e.g. 'Open on the register'). Use '{0}' to show the address. The exports (Excel, CSV) keep the address. Not applied if the cell is set by a cell script."), Id(6, 2)]
+#endif
+        public string LinkText { get; set; } = null;
+        /// <summary>
+        /// True if LinkText must be serialized
+        /// </summary>
+        [EditorBrowsable(EditorBrowsableState.Never)]
+        public bool ShouldSerializeLinkText() { return !string.IsNullOrEmpty(LinkText); }
 
         /// <summary>
         /// Standard display format for numeric values

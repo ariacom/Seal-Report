@@ -3367,6 +3367,16 @@ namespace Seal.Model
         }
 
         /// <summary>
+        /// Translate the link text of the MetaColumn of an Element in the execution culture (values shown as a link)
+        /// </summary>
+        public string TranslateElementLinkText(ReportElement element)
+        {
+            var linkText = element.MetaColumn?.LinkText;
+            if (string.IsNullOrEmpty(linkText)) return linkText;
+            return Repository.RepositoryTranslate(ExecutionView.CultureInfo.TwoLetterISOLanguageName, "ElementLinkText", element.MetaColumn.Category + '.' + element.DisplayNameEl, linkText);
+        }
+
+        /// <summary>
         /// Translate using the Enum context
         /// </summary>
         public string TranslateEnumValue(MetaEnum instance, string reference)
