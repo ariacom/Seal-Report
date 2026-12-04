@@ -3594,7 +3594,7 @@ model.ResultTable = query2.CopyToDataTable2();
             logSlowStep("Building of the SQL (restrictions and their enumerated lists)", watch);
             Progression = 5; //5% after building SQL
 
-            //A value typed on an enumerated list without value of the list is ignored by the engine: say it
+            //A value in the place the engine does not read (Value1 on an enumerated list, EnumValues without list) is ignored: say it
             if (!IsSubModel)
             {
                 foreach (var restriction in ExecutionRestrictions.Union(ExecutionAggregateRestrictions))

@@ -7779,6 +7779,16 @@
             CSS Styles applied to the cell values of the result HTML Table. Bootstrap classes may be used.
             </summary>
         </member>
+        <member name="P:Seal.Model.MetaColumn.LinkText">
+            <summary>
+            If not empty, the values starting with 'http://' or 'https://' are shown in the HTML results as a link opened in a new tab, with this text (e.g. 'Open on the register'). Use '{0}' to show the address. The exports (Excel, CSV) keep the address. Not applied if the cell is set by a cell script.
+            </summary>
+        </member>
+        <member name="M:Seal.Model.MetaColumn.ShouldSerializeLinkText">
+            <summary>
+            True if LinkText must be serialized
+            </summary>
+        </member>
         <member name="F:Seal.Model.MetaColumn._numericStandardFormat">
             <summary>
             Standard display format for numeric values
@@ -12278,6 +12288,11 @@
             Translate the effective description of an Element in the execution culture (semantic layer, shown as a result header tooltip)
             </summary>
         </member>
+        <member name="M:Seal.Model.Report.TranslateElementLinkText(Seal.Model.ReportElement)">
+            <summary>
+            Translate the link text of the MetaColumn of an Element in the execution culture (values shown as a link)
+            </summary>
+        </member>
         <member name="M:Seal.Model.Report.TranslateEnumValue(Seal.Model.MetaEnum,System.String)">
             <summary>
             Translate using the Enum context
@@ -14690,8 +14705,10 @@
         </member>
         <member name="P:Seal.Model.ReportRestriction.IgnoredEnumValueMessage">
             <summary>
-            Message if the restriction is on an enumerated list and has a value typed (Value 1) but no value of the list selected: the engine ignores the value,
-            the restriction filters nothing (e.g. a report written by hand with Value1 instead of EnumValues). Null otherwise.
+            Message if the value of the restriction is in the place the engine does not read, so that the restriction filters nothing. Null otherwise.
+            - On an enumerated list, a value typed (Value 1) but no value of the list selected (e.g. a report written by hand with Value1 instead of EnumValues).
+            - Without enumerated list (neither on the column nor on the restriction), values in EnumValues but no Value 1 (e.g. a report generated with
+              EnumValues on a column that has no list): the engine reads only Value 1 to Value 4.
             </summary>
         </member>
         <member name="P:Seal.Model.ReportRestriction.HasValue">
@@ -17562,14 +17579,15 @@
             Init the list of RepositoryTranslation from the CSV file
             </summary>
         </member>
-        <member name="M:Seal.Model.RepositoryTranslation.InitFromExcel(System.Collections.Generic.Dictionary{System.String,Seal.Model.RepositoryTranslation},System.String,System.Boolean)">
+        <member name="M:Seal.Model.RepositoryTranslation.InitFromExcel(System.Collections.Generic.Dictionary{System.String,Seal.Model.RepositoryTranslation},System.String,System.Boolean,System.Boolean)">
             <summary>
             Init the list of RepositoryTranslation from the Excel file
             </summary>
         </member>
-        <member name="M:Seal.Model.RepositoryTranslation.InitFromDataTable(System.Collections.Generic.Dictionary{System.String,Seal.Model.RepositoryTranslation},System.Data.DataTable,System.Boolean)">
+        <member name="M:Seal.Model.RepositoryTranslation.InitFromDataTable(System.Collections.Generic.Dictionary{System.String,Seal.Model.RepositoryTranslation},System.Data.DataTable,System.Boolean,System.Boolean)">
             <summary>
-            Init translations from a data table 
+            Init translations from a data table. The values replace those loaded before; with skipEmptyValues, an empty value
+            is ignored (a file overriding some texts of another one leaves the other cells empty)
             </summary>
         </member>
         <member name="T:Seal.Model.ResultCell">
@@ -17715,6 +17733,11 @@
         <member name="P:Seal.Model.ResultCell.HTMLValue">
             <summary>
             HTML value of the cell
+            </summary>
+        </member>
+        <member name="P:Seal.Model.ResultCell.LinkHTML">
+            <summary>
+            Link to the address of the cell, opened in a new tab, if the MetaColumn of the element has a Link text and the value starts with 'http://' or 'https://'. Null otherwise (titles and totals included).
             </summary>
         </member>
         <member name="M:Seal.Model.ResultCell.TruncateText(System.String,System.Int32)">

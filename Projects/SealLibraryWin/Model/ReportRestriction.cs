@@ -1038,17 +1038,24 @@ namespace Seal.Model
         public bool ShouldSerializeAllowAPI() { return AllowAPI; }
 
         /// <summary>
-        /// Message if the restriction is on an enumerated list and has a value typed (Value 1) but no value of the list selected: the engine ignores the value,
-        /// the restriction filters nothing (e.g. a report written by hand with Value1 instead of EnumValues). Null otherwise.
+        /// Message if the value of the restriction is in the place the engine does not read, so that the restriction filters nothing. Null otherwise.
+        /// - On an enumerated list, a value typed (Value 1) but no value of the list selected (e.g. a report written by hand with Value1 instead of EnumValues).
+        /// - Without enumerated list (neither on the column nor on the restriction), values in EnumValues but no Value 1 (e.g. a report generated with
+        ///   EnumValues on a column that has no list): the engine reads only Value 1 to Value 4.
         /// </summary>
         [XmlIgnore]
         public string IgnoredEnumValueMessage
         {
             get
             {
-                if (!IsEnum || EnumValues.Count > 0 || string.IsNullOrEmpty(Value1)) return null;
                 if (Operator == Operator.IsNull || Operator == Operator.IsNotNull || Operator == Operator.IsEmpty || Operator == Operator.IsNotEmpty) return null;
-                return $"Restriction '{DisplayNameEl}' is on the enumerated list '{EnumRE?.Name}': its value '{Value1}' is ignored and the restriction filters nothing. Select the value in the list (Enum Values).";
+                if (IsEnum)
+                {
+                    if (EnumValues.Count > 0 || string.IsNullOrEmpty(Value1)) return null;
+                    return $"Restriction '{DisplayNameEl}' is on the enumerated list '{EnumRE?.Name}': its value '{Value1}' is ignored and the restriction filters nothing. Select the value in the list (Enum Values).";
+                }
+                if (EnumValues.Count == 0 || HasValue1) return null;
+                return $"Restriction '{DisplayNameEl}' has no enumerated list: its Enum Values '{string.Join("', '", EnumValues)}' are ignored and the restriction filters nothing. Type the value in Value 1 (Value 2 to 4 for more values).";
             }
         }
 
