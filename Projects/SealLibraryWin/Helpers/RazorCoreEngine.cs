@@ -56,6 +56,18 @@ namespace Seal.Helpers
             else base.WriteLiteral(WebUtility.HtmlEncode(obj?.ToString() ?? ""));
         }
 
+        /// <summary>
+        /// @expr inside an HTML attribute (attr="@expr") -> HTML-encode unless it is already raw content.
+        /// The RazorEngineCore base writes the attribute values unchanged (it does not go through Write), the Antaris fork encoded them.
+        /// Literal parts of the attribute written in the template are kept as-is.
+        /// </summary>
+        public override void WriteAttributeValue(string prefix, int prefixOffset, object value, int valueOffset, int valueLength, bool isLiteral)
+        {
+            if (value is RawContent rc) value = rc.Value;
+            else if (!isLiteral && value != null) value = WebUtility.HtmlEncode(value.ToString());
+            base.WriteAttributeValue(prefix, prefixOffset, value, valueOffset, valueLength, isLiteral);
+        }
+
         /// <summary>@Raw(...) -> emit as-is.</summary>
         public RawContent Raw(object value) => new RawContent(value?.ToString() ?? "");
 

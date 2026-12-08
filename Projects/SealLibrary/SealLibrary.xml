@@ -4116,6 +4116,13 @@
         <member name="M:Seal.Helpers.SealCoreTemplateBase.Write(System.Object)">
             <summary>@expr -> HTML-encode unless it is already raw content.</summary>
         </member>
+        <member name="M:Seal.Helpers.SealCoreTemplateBase.WriteAttributeValue(System.String,System.Int32,System.Object,System.Int32,System.Int32,System.Boolean)">
+            <summary>
+            @expr inside an HTML attribute (attr="@expr") -> HTML-encode unless it is already raw content.
+            The RazorEngineCore base writes the attribute values unchanged (it does not go through Write), the Antaris fork encoded them.
+            Literal parts of the attribute written in the template are kept as-is.
+            </summary>
+        </member>
         <member name="M:Seal.Helpers.SealCoreTemplateBase.Raw(System.Object)">
             <summary>@Raw(...) -> emit as-is.</summary>
         </member>
