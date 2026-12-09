@@ -108,26 +108,26 @@ namespace Seal.Forms
 	{
         if (cell.ContextIsSummaryTable) {
     		cell.FinalCssStyle = ""font-weight:bold;"";
-	    	cell.FinalCssClass = ""warning lead""; 
+	    	cell.FinalCssClass = ""table-warning lead""; 
         }
         else if (cell.ContextIsPageTable) {
     		cell.FinalCssStyle = ""font-weight:bold;"";
-	    	cell.FinalCssClass = ""info""; 
+	    	cell.FinalCssClass = ""table-info""; 
         }
         else {
     		cell.FinalCssStyle = ""font-weight:bold;"";
-	    	cell.FinalCssClass = ""primary""; 
+	    	cell.FinalCssClass = ""table-primary""; 
         }
 	}
     else {
         if (cell.IsSubTotal) {
-    		cell.FinalCssClass = ""primary text-center"";
+    		cell.FinalCssClass = ""table-primary text-center"";
         }
         else if (cell.IsTotal) {
-    		cell.FinalCssClass = ""danger text-center"";
+    		cell.FinalCssClass = ""table-danger text-center"";
         }
         else {
-            cell.FinalCssClass = ""success text-right""; //These may be Bootstrap classes: active success info warning danger etc...
+            cell.FinalCssClass = ""table-success text-right""; //These may be Bootstrap classes: table-active table-success table-info table-warning table-danger etc...
         }
     }
 "
@@ -201,7 +201,7 @@ namespace Seal.Forms
             new Tuple<string, string>(
                 "Hide all cells in the table",
 @"
-    cell.FinalCssClass = ""hidden"";
+    cell.FinalCssClass = ""d-none"";
     cell.FinalCssStyle = ""display:none;""; 
 "
                 ),
@@ -605,7 +605,7 @@ namespace Seal.Forms
         dataTable[dataTable.RowCount - 1, 0].Value = ""Maximum"";
 		for (int i=0;i< dataTable.ColumnCount; i++)
 	    {
-		    string cssclass =  ""danger;"" + (i > 0 ? ""text-align:right;"" : """");
+		    string cssclass = ""table-danger"" + (i > 0 ? "" text-right"" : """");
 		    dataTable[dataTable.Lines.Count - 1, i].FinalCssClass = cssclass;
 	    }
         */
@@ -843,7 +843,7 @@ namespace Seal.Forms
     reports.Add(item);
     // subMenu
     var subMenu = new SWIMenuItem() { name = ""A SubMenu"" };
-    //subMenu.classes = ""disabled label-danger"";
+    //subMenu.classes = ""disabled text-bg-danger"";
     subMenu.items.Add(new SWIMenuItem() { path = @""\Search - Orders.srex"", viewGUID = null, outputGUID = null, name = ""Search"" });
     reports.Add(subMenu);
     
@@ -879,7 +879,7 @@ namespace Seal.Forms
    var infoDate = DateTime.Now.ToShortDateString() + "" "" + DateTime.Now.ToShortTimeString();
    var infoText = repository.RepositoryTranslate(""GeneralText"",""*"", ""Data loaded successfully"").Replace(""'"",""\\'"");
    var infoTitle =repository.RepositoryTranslate(""GeneralText"", ""*"", ""Click to reload"").Replace(""'"",""\\'"");
-   var infoGlyp = ""ok""; //ok, minus, remove, ok-sign remove-sign
+   var infoIcon = ""fa-check""; //fa-check, fa-minus, fa-xmark, fa-circle-check, fa-circle-xmark
    var infoColor = ""success""; //success, warning, danger, info
    var infoWebName = repository.Configuration.WebApplicationName;
 
@@ -887,11 +887,11 @@ namespace Seal.Forms
 <script>
 $('<div>', {{ 
         id: 'info-span', 
-        class: 'ext-center btn btn-{infoColor} btn-lg',
+        class: 'text-center btn btn-{infoColor} btn-lg',
         title: '{infoTitle}'
     }})
     .append('{infoDate}')
-    .append(""""<span class='glyphicon glyphicon-{infoGlyp}' style='padding:0px 5px' aria-hidden='true'></span>"""")
+    .append(""""<span class='fa {infoIcon}' style='padding:0px 5px' aria-hidden='true'></span>"""")
     .append('{infoText}')
     .insertAfter('#nav_badge');
     
@@ -941,9 +941,9 @@ $('<div>', {{
     report.LogMessage(""Executing configuration 'Init Script'"");
 
     // e.g. to change default css style and class of the data tables generation
-    //ResultCell.DefaultCellCssClass = ""info"";
+    //ResultCell.DefaultCellCssClass = ""table-info"";
     //ResultCell.DefaultCellCssStyle = ""color:blue;"";
-    //ResultCell.DefaultNumericTitleCssClass = ""danger text-right"";
+    //ResultCell.DefaultNumericTitleCssClass = ""table-danger text-right"";
     //ResultCell.DefaultDateTimeTitleCssStyle = ""font-size:20px;color:blue;"";
     //ResultCell.DefaultNumericCellCssClass = ""text-right"";
 
