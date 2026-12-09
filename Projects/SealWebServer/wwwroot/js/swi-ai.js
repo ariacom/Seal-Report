@@ -210,8 +210,16 @@
     }
     // Appends an AI answer (text with markers) and its Execute buttons to the messages.
     function appendAIAnswer(text, actions) {
-        // Blank lines around a marker would add empty lines around the button
-        text = (text || '').replace(/(\r?\n\s*)+(\uE000\d+\uE001)(\s*\r?\n)+/g, '\n$2\n').trim();
+        // Blank lines around a marker would add empty lines around the button: each marker on its own line.
+        // Split instead of a regex on the whitespace around the markers (ambiguous \s* and \r?\n: exponential backtracking)
+        const parts = (text || '').split(/(\uE000\d+\uE001)/);
+        for (let i = 0; i < parts.length; i += 2) {
+            if (i > 0)
+                parts[i] = parts[i].trimStart();
+            if (i < parts.length - 1)
+                parts[i] = parts[i].trimEnd();
+        }
+        text = parts.filter(function (p, i) { return i % 2 === 1 || p !== ''; }).join('\n').trim();
         if (text) {
             const $bubble = makeAIBubble(formatResponse(text), text.replace(ReportActionMarker, ''));
             $messages.append($bubble);
