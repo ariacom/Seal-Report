@@ -152,11 +152,11 @@
                             return (p.name ? p.name + '<br/>' : '') + rows;
                         }
                     };
-                    var indicators = xLabels.map(function (l, i) {
-                        var mx = 0;
-                        for (var s = 0; s < rawSeries.length; s++) { var v = rawSeries[s].y[i]; if (v > mx) { mx = v; } }
-                        return { name: l, max: mx };
-                    });
+                    //All the axes show the same measure: one common maximum (rounded up), otherwise each axis is scaled on its own largest value and every series touches the edge.
+                    var mx = 0;
+                    for (var s = 0; s < rawSeries.length; s++) { for (var i = 0; i < rawSeries[s].y.length; i++) { var v = rawSeries[s].y[i]; if (v > mx) { mx = v; } } }
+                    if (mx > 0) { var p = Math.pow(10, Math.floor(Math.log10(mx))); mx = Math.ceil(mx / p * 2) / 2 * p; }
+                    var indicators = xLabels.map(function (l) { return { name: l, max: mx }; });
                     option.radar = { indicator: indicators };
                     option.series = [{
                         type: 'radar',
