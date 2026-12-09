@@ -159,6 +159,11 @@ body {
         min-height: 180px;
     }
 
+    /* space at the bottom of the result tab only: its last rows can be scrolled above the floating buttons (back to top, feedback) */
+    .view.tab-pane {
+        padding-bottom: 72px;
+    }
+
     #alert_status .alert {
         overflow-y: auto;
         max-height: 600px;
