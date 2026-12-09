@@ -194,8 +194,7 @@ namespace Seal.Forms
 @"
     if (cell.DoubleValue < 0)
 	{
-		cell.FinalCssStyle = ""font-weight:bold;"";
-		cell.FinalCssClass = ""danger lead text-right""; //These are Bootstrap classes
+		cell.FinalCssStyle = ""font-weight:bold;color:red;"";
 	}
 "
                 ),
