@@ -343,6 +343,21 @@
                     }
                 </text>
             }
+            else if (chartType == "radar")
+            {
+                <text>
+                    //Radar: the scale starts at 0 (or at the Y Axis minimum), otherwise Chart JS starts it near the smallest value and the shapes are misleading
+                    scales: {
+                        r: {
+                            @Raw(!string.IsNullOrEmpty(view.GetValue("chartjs_yaxis_min")) ? "min:" + view.GetValue("chartjs_yaxis_min") + "," : "beginAtZero: true,")
+                            @Raw(view.GetValueIfNotEmpty("max:", "chartjs_yaxis_max", ","))
+                            ticks: {
+                                callback: function(value) { return d3.format('@Raw(Helper.ToJS(reportModel.ExecD3PrimaryYAxisFormat))')(value).valueFormat(); }
+                            }
+                        }
+                    }
+                </text>
+            }
             };
 
             var @chartId = new Chart(ctx, {
