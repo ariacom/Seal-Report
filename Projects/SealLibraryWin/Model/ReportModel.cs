@@ -3525,7 +3525,14 @@ model.ResultTable = query2.CopyToDataTable2();
             }
             catch (Exception ex)
             {
-                throw new Exception(string.Format("Unexpected error when executing the following SQL statement:\r\n{0}\r\n\r\nError detail:\r\n{1}", Sql, ex.Message));
+                var error = string.Format("Unexpected error when executing the following SQL statement:\r\n{0}\r\n\r\nError detail:\r\n{1}", Sql, ex.Message);
+                //query stopped by a timeout (not cancelled by the user): the message says what to do, before the detail kept for the logs and the audit
+                if (!Report.Cancel && Helper.IsQueryTimeout(ex))
+                {
+                    Report.HasQueryTimeout = true;
+                    error = Report.Translate(Report.QueryTimeoutMessage) + "\r\n\r\n" + error;
+                }
+                throw new Exception(error);
             }
 
             return isMaster;

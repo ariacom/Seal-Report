@@ -842,9 +842,25 @@ namespace Seal.Model
         {
             get
             {
-                return !string.IsNullOrEmpty(WebUrl) && !HasValidationErrors && !string.IsNullOrEmpty(ExecutionErrors) && !ForceShowErrorMessages ? Translate("This report has execution errors. Please check details in the Logs Files...") : ExecutionErrors;
+                if (!string.IsNullOrEmpty(WebUrl) && !HasValidationErrors && !string.IsNullOrEmpty(ExecutionErrors) && !ForceShowErrorMessages)
+                {
+                    //a query stopped by a timeout: the user can narrow the criteria, the detail stays in the logs
+                    return Translate(HasQueryTimeout ? QueryTimeoutMessage : "This report has execution errors. Please check details in the Logs Files...");
+                }
+                return ExecutionErrors;
             }
         }
+
+        /// <summary>
+        /// True if a query of the last execution was stopped by a timeout of the command or of the database server (see Helper.IsQueryTimeout)
+        /// </summary>
+        [XmlIgnore]
+        public bool HasQueryTimeout = false;
+
+        /// <summary>
+        /// Message shown when a query was stopped by a timeout (text to translate)
+        /// </summary>
+        public const string QueryTimeoutMessage = "The query took too long and was stopped. Add criteria to narrow it, then run the report again.";
 
         /// <summary>
         /// HTML page written as result file when the result could not be rendered in the format of the execution (e.g. the browser converting the result

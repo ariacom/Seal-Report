@@ -284,6 +284,7 @@ namespace Seal.Model
             Report.ExecutionMessages = Report.InitScriptsExecutionMessages;
             Report.ExecutionErrors = "";
             Report.ExecutionErrorStackTrace = "";
+            Report.HasQueryTimeout = false;
             Report.Status = ReportStatus.NotExecuted;
             CurrentEnumValues.Clear();
 

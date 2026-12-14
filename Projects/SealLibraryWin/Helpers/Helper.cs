@@ -362,6 +362,25 @@ namespace Seal.Helpers
         }
 
         /// <summary>
+        /// True if the exception, or one of its inner exceptions, is a query stopped by a timeout: command timeout of the provider
+        /// (TimeoutException, SQL Server -2, Oracle ORA-01013, MySQL command timeout) or timeout of the database server
+        /// (PostgreSQL 57014 statement_timeout, MySQL 3024 max_execution_time). PostgreSQL also raises 57014 for a query cancelled
+        /// by the user: the caller checks that the execution was not cancelled.
+        /// </summary>
+        static public bool IsQueryTimeout(Exception ex)
+        {
+            for (var e = ex; e != null; e = e.InnerException)
+            {
+                if (e is TimeoutException) return true;
+                if (e is PostgresException pg && pg.SqlState == PostgresErrorCodes.QueryCanceled) return true;
+                if (e is SqlException sql && sql.Number == -2) return true;
+                if (e is OracleException ora && ora.Number == 1013) return true;
+                if (e is MySqlConnector.MySqlException my && (my.ErrorCode == MySqlConnector.MySqlErrorCode.CommandTimeoutExpired || (int)my.ErrorCode == 3024)) return true;
+            }
+            return false;
+        }
+
+        /// <summary>
         /// Compare two strings ignoring leading and trailing spaces (null and empty strings are considered equal)
         /// </summary>
         static public bool CompareTrim(string s1, string s2)

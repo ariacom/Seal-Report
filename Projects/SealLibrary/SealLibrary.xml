@@ -3601,6 +3601,14 @@
             Append a value to a StringBuilder, adding the separator first if the builder is not empty
             </summary>
         </member>
+        <member name="M:Seal.Helpers.Helper.IsQueryTimeout(System.Exception)">
+            <summary>
+            True if the exception, or one of its inner exceptions, is a query stopped by a timeout: command timeout of the provider
+            (TimeoutException, SQL Server -2, Oracle ORA-01013, MySQL command timeout) or timeout of the database server
+            (PostgreSQL 57014 statement_timeout, MySQL 3024 max_execution_time). PostgreSQL also raises 57014 for a query cancelled
+            by the user: the caller checks that the execution was not cancelled.
+            </summary>
+        </member>
         <member name="M:Seal.Helpers.Helper.CompareTrim(System.String,System.String)">
             <summary>
             Compare two strings ignoring leading and trailing spaces (null and empty strings are considered equal)
@@ -11447,6 +11455,16 @@
              <summary>
             Execution errors after execution used by the Web Report Server
              </summary>
+        </member>
+        <member name="F:Seal.Model.Report.HasQueryTimeout">
+            <summary>
+            True if a query of the last execution was stopped by a timeout of the command or of the database server (see Helper.IsQueryTimeout)
+            </summary>
+        </member>
+        <member name="F:Seal.Model.Report.QueryTimeoutMessage">
+            <summary>
+            Message shown when a query was stopped by a timeout (text to translate)
+            </summary>
         </member>
         <member name="M:Seal.Model.Report.GetResultErrorPage(System.String)">
             <summary>
