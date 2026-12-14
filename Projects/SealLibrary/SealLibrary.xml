@@ -1352,14 +1352,21 @@
             tool set for the rest of the conversation.
             </remarks>
         </member>
+        <member name="M:Seal.AI.AIAgent.IsRepeatedToolCall(System.Collections.Generic.List{System.ValueTuple{System.String,System.Boolean}},System.String)">
+            <summary>
+            True when a tool call identical to <paramref name="callKey"/> was executed in the turn and no call executed since it was new in the
+            turn (each one repeats a call made before): the call would give the same result again, in a loop (the previous call again, or a cycle
+            such as create a report, read it, create it again). A call executed after a new call (e.g. execute, patch, execute again) is not repeated.
+            </summary>
+        </member>
         <member name="F:Seal.AI.AIAgent.MaxRepeatedToolCalls">
             <summary>
-            Number of refused repeated tool calls (identical to the previous call) ending the tool loop of a turn: the agent is then asked for a final reply without tools.
+            Number of refused repeated tool calls (identical to an earlier call, nothing new since) ending the tool loop of a turn: the agent is then asked for a final reply without tools.
             </summary>
         </member>
         <member name="F:Seal.AI.AIAgent.RepeatedToolCallError">
             <summary>
-            Result sent to the model for a tool call identical to its previous call, which is not executed.
+            Result sent to the model for a tool call identical to an earlier call of the turn with nothing new done since, which is not executed.
             </summary>
         </member>
         <member name="M:Seal.AI.AIAgent.NormalizeToolArguments(System.String)">

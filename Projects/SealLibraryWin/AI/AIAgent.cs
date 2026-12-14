@@ -425,9 +425,10 @@ namespace Seal.AI
             var maxToolCalls = Configuration.MaxToolCalls > 0 ? Configuration.MaxToolCalls : AIAgentConfiguration.DefaultMaxToolCalls;
             if (maxIterations <= 0) maxIterations = maxToolCalls;
             var toolCallCount = 0;
-            //Guard against the loops: a call identical to the previous executed call (same tool, same arguments, no other call between) is refused,
-            //the second refusal of the turn ends the tool loop
-            string lastCallKey = null;
+            //Guard against the loops: a call identical to an executed call of the turn (same tool, same arguments) is refused when no call
+            //executed since was new in the turn: the previous call again, or a cycle of the same calls (e.g. create a report, read it,
+            //create it again with the same arguments). The second refusal of the turn ends the tool loop
+            var executedCalls = new List<(string Key, bool New)>();
             var repeatedCalls = 0;
 
             for (int i = 0; i < maxIterations && toolCallCount < maxToolCalls && repeatedCalls < MaxRepeatedToolCalls; i++)
@@ -470,14 +471,14 @@ namespace Seal.AI
                     }
 
                     var callKey = toolCall.Name + "\n" + NormalizeToolArguments(toolCall.Arguments);
-                    if (callKey == lastCallKey)
+                    if (IsRepeatedToolCall(executedCalls, callKey))
                     {
                         repeatedCalls++;
                         if (log != null) log.LogMessage($"****** Repeated Tool Call {i} {toolCall.Name} ({repeatedCalls}/{MaxRepeatedToolCalls}): not executed");
                         Messages.Add(new ToolChatMessage(toolCall.Id, RepeatedToolCallError));
                         continue;
                     }
-                    lastCallKey = callKey;
+                    executedCalls.Add((callKey, !executedCalls.Any(c => c.Key == callKey)));
 
                     progress?.Invoke(host.GetProgressLabel(toolCall));
                     var result = host.Execute(toolCall, cancelOperation);
@@ -522,14 +523,30 @@ namespace Seal.AI
         }
 
         /// <summary>
-        /// Number of refused repeated tool calls (identical to the previous call) ending the tool loop of a turn: the agent is then asked for a final reply without tools.
+        /// True when a tool call identical to <paramref name="callKey"/> was executed in the turn and no call executed since it was new in the
+        /// turn (each one repeats a call made before): the call would give the same result again, in a loop (the previous call again, or a cycle
+        /// such as create a report, read it, create it again). A call executed after a new call (e.g. execute, patch, execute again) is not repeated.
+        /// </summary>
+        public static bool IsRepeatedToolCall(List<(string Key, bool New)> executedCalls, string callKey)
+        {
+            var last = executedCalls.FindLastIndex(c => c.Key == callKey);
+            if (last < 0) return false;
+            for (int j = last + 1; j < executedCalls.Count; j++)
+            {
+                if (executedCalls[j].New) return false;
+            }
+            return true;
+        }
+
+        /// <summary>
+        /// Number of refused repeated tool calls (identical to an earlier call, nothing new since) ending the tool loop of a turn: the agent is then asked for a final reply without tools.
         /// </summary>
         public const int MaxRepeatedToolCalls = 2;
 
         /// <summary>
-        /// Result sent to the model for a tool call identical to its previous call, which is not executed.
+        /// Result sent to the model for a tool call identical to an earlier call of the turn with nothing new done since, which is not executed.
         /// </summary>
-        public const string RepeatedToolCallError = "Error: this call is identical to your previous call (same tool, same arguments): its result is above and would not change. Do not repeat it: change the arguments (e.g. add a restriction) or answer the user with what you have found.";
+        public const string RepeatedToolCallError = "Error: this call is identical to an earlier call of this request (same tool, same arguments) and the calls made since only repeated earlier calls: its result is above and would not change. Do not repeat it: change your approach or the arguments (e.g. patch the report instead of creating it again, add a restriction) or answer the user with what you have done and found.";
 
         /// <summary>
         /// Normalized text of the JSON arguments of a tool call (no formatting, properties sorted by name) to compare two calls; the text itself if it is not JSON.

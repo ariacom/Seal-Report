@@ -272,10 +272,10 @@ namespace Test
         [TestMethod]
         public void RepeatedToolCallAfterAnotherCallIsExecuted()
         {
-            //Execute, fix, execute again: the same call after another call is executed
+            //Execute, fix, execute again: the same call after a new call is executed
             var provider = new TestProvider()
             {
-                Script = new List<(string, string)>() { ("no_such_tool", "{\"path\":\"r\"}"), ("no_such_patch", "{\"path\":\"r\"}"), ("no_such_tool", "{\"path\":\"r\"}"), ("no_such_patch", "{\"path\":\"r\"}"), ("no_such_tool", "{\"path\":\"r\"}") }
+                Script = new List<(string, string)>() { ("no_such_tool", "{\"path\":\"r\"}"), ("no_such_patch", "{\"path\":\"r\",\"v\":1}"), ("no_such_tool", "{\"path\":\"r\"}"), ("no_such_patch", "{\"path\":\"r\",\"v\":2}"), ("no_such_tool", "{\"path\":\"r\"}") }
             };
             var agent = new AIAgent(_agent, provider);
             Assert.AreEqual("answer", agent.Chat("hello"));
@@ -287,6 +287,34 @@ namespace Test
             agent = new AIAgent(_agent, provider);
             Assert.AreEqual("answer", agent.Chat("hello"));
             Assert.IsFalse(toolResults(agent).Contains(AIAgent.RepeatedToolCallError));
+        }
+
+        [TestMethod]
+        public void RepeatedToolCallCycleStopsTheLoop()
+        {
+            //Create a report, read it, create it again with the same SQL, read it again... (Seal Open Data UK, 2026-12-14: 12 identical creations
+            //of a report, each one erasing the titles set by a patch): the 2nd creation still follows a new call (the 1st reading), the 2nd
+            //reading only follows repeats and is refused, then the 3rd creation, and the loop ends
+            var create = ("no_such_create", "{\"path\":\"r\",\"sql\":\"select 1\"}");
+            var read = ("no_such_read", "{\"path\":\"r\"}");
+            var provider = new TestProvider() { Script = new List<(string, string)>() { create, read, create, read, create, read } };
+            var log = new TestLog();
+            var agent = new AIAgent(_agent, provider);
+            Assert.AreEqual("final answer", agent.Chat("hello", null, log));
+            var results = toolResults(agent);
+            Assert.AreEqual(5, results.Count);
+            for (int i = 0; i < 3; i++) Assert.AreNotEqual(AIAgent.RepeatedToolCallError, results[i], $"call {i} executed");
+            Assert.AreEqual(AIAgent.RepeatedToolCallError, results[3], "the same reading with only a repeated creation between");
+            Assert.AreEqual(AIAgent.RepeatedToolCallError, results[4], "the same creation with nothing executed since");
+            Assert.AreEqual(2, log.Messages.Count(m => m.StartsWith("****** Repeated Tool Call")));
+
+            //A new call in the cycle (another patch): the next creation and reading are executed
+            var calls = new List<(string Key, bool New)>() { ("c", true), ("r", true), ("p1", true) };
+            Assert.IsFalse(AIAgent.IsRepeatedToolCall(calls, "c"));
+            Assert.IsFalse(AIAgent.IsRepeatedToolCall(calls, "x"), "never called");
+            calls = new List<(string Key, bool New)>() { ("c", true), ("r", true), ("c", false) };
+            Assert.IsTrue(AIAgent.IsRepeatedToolCall(calls, "r"));
+            Assert.IsTrue(AIAgent.IsRepeatedToolCall(calls, "c"), "the previous call");
         }
 
         [TestMethod]
