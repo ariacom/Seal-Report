@@ -45,7 +45,8 @@ See the [release notes](https://github.com/ariacom/Seal-Report/releases) for det
 * **Low TCO (total cost of ownership)**: Designed for minimal ongoing maintenance.
 
 ## Built with Seal Report
-* **[Seal Open Data](https://sealopendata.fr/)**: a portal of French public data in production. It crosses the datasets of data.gouv.fr (territories, companies, housing, population...) in reports, maps and an AI agent, also served to Claude and the other MCP clients by the Seal MCP server.
+* **[Seal Open Data France](https://sealopendata.fr/)**: a portal of French public data in production. It crosses the datasets of data.gouv.fr (territories, companies, housing, population...) in reports, maps and an AI agent, also served to Claude and the other MCP clients by the Seal MCP server.
+* **[Seal Open Data UK](https://sealopendata.co.uk/)**: the same portal for England and Wales, with the public data of the ONS, HM Land Registry, Companies House and others joined up by district, LSOA and postcode.
 
 ## Quick Start
 1. **Install**: Download the latest setup from <a href="https://github.com/ariacom/Seal-Report/releases" target=_blank>GitHub Releases</a>.
