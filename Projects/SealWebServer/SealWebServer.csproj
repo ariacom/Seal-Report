@@ -56,6 +56,8 @@
 	<ItemGroup>
 		<PackageReference Include="Microsoft.AspNetCore.Authentication.OpenIdConnect" Version="10.0.12" />
 		<PackageReference Include="Microsoft.AspNetCore.Mvc.NewtonsoftJson" Version="10.0.16" />
+		<!-- Pin of a transitive package (Microsoft.IdentityModel.Tokens 8.19.2 brings 10.0.2): CVE-2026-128145, GHSA-jhxf-6qff-p2jg, fixed in 10.0.16 -->
+		<PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
 		<PackageReference Include="Microsoft.Extensions.Caching.SqlServer" Version="10.0.12" />
 		<PackageReference Include="Microsoft.TypeScript.MSBuild" Version="7.0.1">
 			<PrivateAssets>all</PrivateAssets>
