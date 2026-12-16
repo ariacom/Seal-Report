@@ -132,6 +132,7 @@ namespace Seal.Model
                 GetProperty("EnableRazorScriptValidation").SetIsBrowsable(!ForPublication);
                 GetProperty("RazorForbiddenTokens").SetIsBrowsable(!ForPublication);
                 GetProperty("ReportFormats").SetIsBrowsable(!ForPublication);
+                GetProperty("Variables").SetIsBrowsable(!ForPublication);
 
                 GetProperty("EncryptionMode").SetIsBrowsable(!ForPublication);
                 GetProperty("KeyValues").SetIsBrowsable(!ForPublication && EncryptionMode == EncryptionMode.Default);
@@ -395,6 +396,19 @@ namespace Seal.Model
         /// </summary>
         [EditorBrowsable(EditorBrowsableState.Never)]
         public bool ShouldSerializeReportFormats() { return ReportFormats.Count > 0; }
+
+        /// <summary>
+        /// Named values of the installation (e.g. folder paths) used in scripts and dynamic assemblies with the Repository.GetVariable("Name") method, and in folder paths, task parameters and connection strings with the keyword '%VAR:Name%'. Values are not encrypted: use the Application keys for secrets.
+        /// </summary>
+#if WINDOWS
+        [Category("Server Settings"), DisplayName("Variables"), Description("Named values of the installation (e.g. folder paths) used in scripts and dynamic assemblies with the Repository.GetVariable(\"Name\") method, and in folder paths, task parameters and connection strings with the keyword '%VAR:Name%'. A value can contain the keyword " + Repository.SealRepositoryKeyword + " and environment variables (e.g. '%USERPROFILE%'). Values are not encrypted: use the 'Application keys and passwords' for secrets."), Id(26, 1)]
+#endif
+        public List<KeyValue> Variables { get; set; } = new List<KeyValue>();
+        /// <summary>
+        /// Xml serialization helper: serialize Variables only if not empty
+        /// </summary>
+        [EditorBrowsable(EditorBrowsableState.Never)]
+        public bool ShouldSerializeVariables() { return Variables.Count > 0; }
 
 
         SchedulerMode _schedulerMode = SchedulerMode.Windows;
@@ -1367,8 +1381,17 @@ namespace Seal.Model
         {
             var key = ApplicationKeys.FirstOrDefault(i => i.Name == keyName);
             var result = "";
-            if (key != null) result = key.Value;           
+            if (key != null) result = key.Value;
             return result;
+        }
+
+        /// <summary>
+        /// Raw value of a variable (name case-insensitive), null if the variable is not defined
+        /// </summary>
+        public string GetVariableRawValue(string name)
+        {
+            if (string.IsNullOrEmpty(name)) return null;
+            return Variables.FirstOrDefault(i => string.Equals(i.Name?.Trim(), name.Trim(), StringComparison.OrdinalIgnoreCase))?.Value;
         }
 
         /// <summary>

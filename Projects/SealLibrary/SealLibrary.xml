@@ -16711,6 +16711,11 @@
             Keyword replaced by the personal folder path of the user
             </summary>
         </member>
+        <member name="F:Seal.Model.Repository.SealVariableKeywordPrefix">
+            <summary>
+            Prefix of the keyword replaced by the value of a variable of the server configuration: '%VAR:Name%'
+            </summary>
+        </member>
         <member name="F:Seal.Model.Repository.SealReportDisplayNameKeyword">
             <summary>
             Keyword replaced by the report display name
@@ -17330,6 +17335,12 @@
         <member name="M:Seal.Model.Repository.ReplaceRepositoryKeyword(System.String)">
             <summary>
             Replace the repository keywords in a string
+            </summary>
+        </member>
+        <member name="M:Seal.Model.Repository.GetVariable(System.String,System.String)">
+            <summary>
+            Value of a variable defined in the server configuration (name case-insensitive), or defaultValue if the variable is not defined.
+            The keywords of the repository (e.g. %SEALREPOSITORY%), the other variables (%VAR:Name%) and the environment variables (e.g. %USERPROFILE%) are replaced in the value.
             </summary>
         </member>
         <member name="M:Seal.Model.Repository.GetAuditPath(System.String)">
@@ -19742,6 +19753,16 @@
             Xml serialization helper: serialize ReportFormats only if not empty
             </summary>
         </member>
+        <member name="P:Seal.Model.SealServerConfiguration.Variables">
+            <summary>
+            Named values of the installation (e.g. folder paths) used in scripts and dynamic assemblies with the Repository.GetVariable("Name") method, and in folder paths, task parameters and connection strings with the keyword '%VAR:Name%'. Values are not encrypted: use the Application keys for secrets.
+            </summary>
+        </member>
+        <member name="M:Seal.Model.SealServerConfiguration.ShouldSerializeVariables">
+            <summary>
+            Xml serialization helper: serialize Variables only if not empty
+            </summary>
+        </member>
         <member name="P:Seal.Model.SealServerConfiguration.SchedulerMode">
             <summary>
             How the Report Scheduler is started on the server. Windows Task Scheduler (Windows only), Windows Service (Windows only, requires the service installation) or Worker (All platforms), Web Server (All platforms, requires to keep the Web Server up).
@@ -20084,6 +20105,11 @@
         <member name="M:Seal.Model.SealServerConfiguration.GetApplicationKey(System.String)">
             <summary>
             Get an application key or password
+            </summary>
+        </member>
+        <member name="M:Seal.Model.SealServerConfiguration.GetVariableRawValue(System.String)">
+            <summary>
+            Raw value of a variable (name case-insensitive), null if the variable is not defined
             </summary>
         </member>
         <member name="M:Seal.Model.SealServerConfiguration.GetBuildDate">

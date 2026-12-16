@@ -79,6 +79,10 @@ namespace Seal.Model
         /// </summary>
         public const string SealPersonalRepositoryKeyword = "%SEALPERSONALREPOSITORY%";
         /// <summary>
+        /// Prefix of the keyword replaced by the value of a variable of the server configuration: '%VAR:Name%'
+        /// </summary>
+        public const string SealVariableKeywordPrefix = "%VAR:";
+        /// <summary>
         /// Keyword replaced by the report display name
         /// </summary>
         public const string SealReportDisplayNameKeyword = "%SEALREPORTDISPLAYNAME%";
@@ -1773,8 +1777,38 @@ namespace Seal.Model
         /// </summary>
         public string ReplaceRepositoryKeyword(string inputFolder)
         {
+            return ReplaceRepositoryKeyword(inputFolder, 0);
+        }
+
+        //Maximum depth of variables referencing other variables (protects against a variable referencing itself)
+        const int MaxVariableDepth = 10;
+
+        string ReplaceRepositoryKeyword(string inputFolder, int depth)
+        {
             if (string.IsNullOrEmpty(inputFolder)) return "";
-            return inputFolder.Replace(Repository.SealRepositoryKeyword, RepositoryPath).Replace(SealPersonalRepositoryKeyword, PersonalFolder).Replace(SealReportsRepositoryKeyword, ReportsFolder);
+            var result = inputFolder;
+            if (depth < MaxVariableDepth && result.Contains(SealVariableKeywordPrefix, StringComparison.OrdinalIgnoreCase))
+            {
+                //%VAR:Name% replaced by the value of the variable, kept as is if the variable is not defined
+                result = System.Text.RegularExpressions.Regex.Replace(result, "%VAR:([^%]+)%", m => GetVariable(m.Groups[1].Value, null, depth + 1) ?? m.Value, System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+            }
+            return result.Replace(Repository.SealRepositoryKeyword, RepositoryPath).Replace(SealPersonalRepositoryKeyword, PersonalFolder).Replace(SealReportsRepositoryKeyword, ReportsFolder);
+        }
+
+        /// <summary>
+        /// Value of a variable defined in the server configuration (name case-insensitive), or defaultValue if the variable is not defined.
+        /// The keywords of the repository (e.g. %SEALREPOSITORY%), the other variables (%VAR:Name%) and the environment variables (e.g. %USERPROFILE%) are replaced in the value.
+        /// </summary>
+        public string GetVariable(string name, string defaultValue = null)
+        {
+            return GetVariable(name, defaultValue, 0);
+        }
+
+        string GetVariable(string name, string defaultValue, int depth)
+        {
+            var value = Configuration?.GetVariableRawValue(name);
+            if (value == null) return defaultValue;
+            return ReplaceRepositoryKeyword(Environment.ExpandEnvironmentVariables(value), depth);
         }
 
         /// <summary>
