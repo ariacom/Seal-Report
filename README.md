@@ -17,6 +17,15 @@ A self-hosted alternative to SSRS or Power BI Report Server.
 
 *Ask an agent in plain language: it inspects your data sources, answers with the data, then builds and saves the report.*
 
+## What's new in version 10.3
+* **MCP server**: the AI agents are served to Claude, Copilot, Cursor and the other AI clients, with OAuth 2.1 and the rights of the user.
+* **Web schedules**: the users schedule their reports from the Web Report Server and manage them in *My schedules*.
+* **Guests and feedbacks**: access without account, links to an accounts portal, and feedbacks sent on a report result.
+* **Reports**: parallel execution of the models, partial results clearly reported, enumerated lists loaded on demand with descriptions of their values, column descriptions, links for the web addresses, old Excel files (XLS) read.
+* **Security**: encryption of the secrets with a certificate, variables of the installation, and many security fixes.
+
+See the [10.3 release notes](https://github.com/ariacom/Seal-Report/releases/tag/v10.3) for details.
+
 ## What's new in version 10
 * **MIT License**: free for everyone, including commercial and embedded use.
 * **AI Agents**: design reports, analyze data, manage data sources and schedules by chat, with your own provider (OpenAI, Azure OpenAI, Anthropic, or local models through Ollama).
