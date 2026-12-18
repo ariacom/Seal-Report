@@ -33,457 +33,111 @@
       <Name>View</Name>
       <Views>
         <ReportView>
+          <GUID>7d7a7a2c-9066-442f-a930-8fcc83dd239d</GUID>
+          <Name>Main</Name>
+          <TemplateName>Free</TemplateName>
+          <UseCustomTemplate>true</UseCustomTemplate>
+          <CustomTemplate>@{
+    Report report = Model;
+    var searchOrderName = report.TranslateRepository("ReportDisplayName", "Search - Orders.srex", "Search - Orders");
+}
+&lt;style type="text/css"&gt;
+.startup-page { max-width: 1100px; margin: 0 auto; }
+.startup-tile { cursor: pointer; height: 100%; transition: background .15s, box-shadow .15s; }
+.startup-tile:hover { background: #f1f5f9; box-shadow: 0 2px 8px rgba(0,0,0,.12); }
+.startup-tile .startup-icon { font-size: 32px; margin-bottom: 8px; }
+.startup-tile .card-title { font-size: 1.05rem; font-weight: 600; margin-bottom: 4px; }
+.startup-tile .card-text { font-size: .9rem; color: #5b6875; }
+.startup-tile code { display: block; margin-top: 8px; font-size: .75rem; white-space: normal; }
+&lt;/style&gt;
+
+&lt;div class="startup-page"&gt;
+  &lt;h1 class="text-center mt-3"&gt;Welcome to Seal Report&lt;/h1&gt;
+  &lt;p class="lead text-center"&gt;Select a report to execute or a folder to browse.&lt;/p&gt;
+
+  &lt;div id="startup_notice" class="alert alert-warning text-center" style="display:none"&gt;
+    This page works only as a Startup Report in the Web Report Server: the buttons are disabled here.
+  &lt;/div&gt;
+
+  &lt;div class="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-3 mt-2"&gt;
+    &lt;div class="col"&gt;&lt;div class="card startup-tile" id="exec_report"&gt;&lt;div class="card-body text-center"&gt;
+      &lt;div class="startup-icon text-primary"&gt;&lt;span class="fa-solid fa-magnifying-glass"&gt;&lt;/span&gt;&lt;/div&gt;
+      &lt;div class="card-title"&gt;@searchOrderName&lt;/div&gt;
+      &lt;div class="card-text"&gt;Execute a report in the same window&lt;/div&gt;
+      &lt;code&gt;_main.executeReportFromMenu()&lt;/code&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;
+    &lt;div class="col"&gt;&lt;div class="card startup-tile" id="exec_report_nw"&gt;&lt;div class="card-body text-center"&gt;
+      &lt;div class="startup-icon text-success"&gt;&lt;span class="fa-solid fa-up-right-from-square"&gt;&lt;/span&gt;&lt;/div&gt;
+      &lt;div class="card-title"&gt;@searchOrderName&lt;/div&gt;
+      &lt;div class="card-text"&gt;Execute a report in a new window&lt;/div&gt;
+      &lt;code&gt;_main.executeReport()&lt;/code&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;
+    &lt;div class="col"&gt;&lt;div class="card startup-tile" id="view_folder_tree"&gt;&lt;div class="card-body text-center"&gt;
+      &lt;div class="startup-icon text-warning"&gt;&lt;span class="fa-solid fa-folder-tree"&gt;&lt;/span&gt;&lt;/div&gt;
+      &lt;div class="card-title"&gt;03-Input Values&lt;/div&gt;
+      &lt;div class="card-text"&gt;Open a folder with the tree view&lt;/div&gt;
+      &lt;code&gt;_main.toggleFoldersReport()&lt;/code&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;
+    &lt;div class="col"&gt;&lt;div class="card startup-tile" id="view_folder"&gt;&lt;div class="card-body text-center"&gt;
+      &lt;div class="startup-icon text-danger"&gt;&lt;span class="fa-solid fa-folder-open"&gt;&lt;/span&gt;&lt;/div&gt;
+      &lt;div class="card-title"&gt;05-Scripts&lt;/div&gt;
+      &lt;div class="card-text"&gt;Open a folder without the tree view&lt;/div&gt;
+      &lt;code&gt;_main.showTreeView(false)&lt;/code&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;
+  &lt;/div&gt;
+&lt;/div&gt;
+
+&lt;script&gt;
+    $(document).ready(function () {
+        if (typeof _main == 'undefined') {
+            //Not in the Web Report Server (e.g. Report Designer): no navigation
+            $("#startup_notice").show();
+            $(".startup-tile").css("cursor", "default");
+            return;
+        }
+
+        $("#exec_report").unbind("click").bind("click", function () {
+            //Execute a report in the current window: path, view GUID, output GUID, name displayed
+            _main.executeReportFromMenu("\\Search - Orders.srex", "", "", "@searchOrderName");
+        });
+
+        $("#exec_report_nw").unbind("click").bind("click", function () {
+            //Execute a report in a new window: path, view GUID, output GUID
+            _main.executeReport("\\Search - Orders.srex", "", "");
+        });
+
+        $("#view_folder_tree").unbind("click").bind("click", function () {
+            //Toggle to the folder view (false=Folder, true=Report) and select a folder
+            _main.toggleFoldersReport(false, "\\Samples\\03-Input Values");
+            //Show the tree view in case it was hidden before
+            _main.showTreeView(true);
+        });
+
+        $("#view_folder").unbind("click").bind("click", function () {
+            //Hide the tree view on the left
+            _main.showTreeView(false);
+            //Toggle to the folder view and select a folder
+            _main.toggleFoldersReport(false, "\\Samples\\05-Scripts");
+        });
+    });
+&lt;/script&gt;
+</CustomTemplate>
+          <SortOrder>1</SortOrder>
+        </ReportView>
+        <ReportView>
           <GUID>d5a778f9-7d63-4c23-87f8-ce47d2639829</GUID>
           <Name>Highlights</Name>
           <TemplateName>Free</TemplateName>
           <UseCustomTemplate>true</UseCustomTemplate>
-          <CustomTemplate>&lt;hr&gt;
+          <CustomTemplate>&lt;div class="startup-page mt-4"&gt;
+&lt;hr&gt;
 &lt;p&gt;
 &lt;b&gt;Highlights:&lt;/b&gt;&lt;br&gt;
 &lt;ul&gt;
-&lt;li&gt;Sample of a Start-up report after login to the Web Report Server. &lt;b&gt;This will work only as a Startup Report in the Web Report Server.&lt;/b&gt;&lt;/li&gt;
-&lt;li&gt;Custom buttons to Execute reports or to toggle to the Folder View with a given folder.&lt;/li&gt;
-&lt;li&gt;Several options to hide messages, information and execute buttons.&lt;/li&gt;
+&lt;li&gt;Sample of a Startup Report executed after the login to the Web Report Server: set the property 'Report executed on startup' of the Security Group (or of the user profile). &lt;b&gt;The buttons work only when the report is executed as a Startup Report in the Web Report Server.&lt;/b&gt;&lt;/li&gt;
+&lt;li&gt;Custom tiles calling the JavaScript functions of the Web Report Server: execute a report in the same window or in a new window, toggle to the folder view with a given folder, with or without the tree view.&lt;/li&gt;
+&lt;li&gt;The report name is translated with the repository translations, and the view parameters hide the messages, the information and the execute button.&lt;/li&gt;
 &lt;/ul&gt;
 &lt;/p&gt;
+&lt;/div&gt;
 </CustomTemplate>
-          <SortOrder>7</SortOrder>
-        </ReportView>
-        <ReportView>
-          <GUID>7d7a7a2c-9066-442f-a930-8fcc83dd239d</GUID>
-          <Name>Title</Name>
-          <TemplateName>Free</TemplateName>
-          <UseCustomTemplate>true</UseCustomTemplate>
-          <CustomTemplate>&lt;h1 style='text-align:center'&gt;Welcome to Seal Report&lt;/h1&gt;
-&lt;hr&gt;</CustomTemplate>
-          <SortOrder>3</SortOrder>
-        </ReportView>
-        <ReportView>
-          <GUID>9d9c0083-f7eb-4478-ac4a-f3db4dc4ca6f</GUID>
-          <Name>Container</Name>
-          <Views>
-            <ReportView>
-              <GUID>46d62e99-b401-4bee-9efa-a29717b14759</GUID>
-              <Name>Search</Name>
-              <Views>
-                <ReportView>
-                  <GUID>7de61f01-8dc5-496a-8cc4-b4b5b2437863</GUID>
-                  <Name>Buttons</Name>
-                  <TemplateName>Free</TemplateName>
-                  <UseCustomTemplate>true</UseCustomTemplate>
-                  <CustomTemplate>@{
-    Report report = Model;
-    ReportView view = report.CurrentView;
-    var searchOrderName = report.TranslateRepository("ReportDisplayName", "Search - Orders.srex", "Search - Orders");
-}
-
-&lt;button type="button" id="exec_report_button" class="btn btn-primary"&gt;@searchOrderName&lt;/button&gt; 
-
-&lt;script&gt;
-    $(document).ready(function () {
-        $("#exec_report_button").unbind("click").bind("click", function () {
-            //Execute a report in the current window
-            _main.executeReportFromMenu("\\Search - Orders.srex", "", "", "@searchOrderName");
-        });    
-    });
-&lt;/script&gt;</CustomTemplate>
-                  <SortOrder>1</SortOrder>
-                </ReportView>
-              </Views>
-              <TemplateName>Widget</TemplateName>
-              <Parameters>
-                <Parameter>
-                  <Name>widget_icon</Name>
-                  <Value>fa-solid fa-magnifying-glass</Value>
-                </Parameter>
-                <Parameter>
-                  <Name>widget_color</Name>
-                  <Value>info</Value>
-                </Parameter>
-                <Parameter>
-                  <Name>widget_body_css</Name>
-                  <Value>text-align:center</Value>
-                </Parameter>
-              </Parameters>
-              <SortOrder>2</SortOrder>
-            </ReportView>
-            <ReportView>
-              <GUID>67789937-974d-4aab-a42c-d2ff2ccebb89</GUID>
-              <Name>Search</Name>
-              <Views>
-                <ReportView>
-                  <GUID>68c24a4f-d1ce-46b9-b1ed-fa91f6b62c87</GUID>
-                  <Name>Buttons</Name>
-                  <TemplateName>Free</TemplateName>
-                  <UseCustomTemplate>true</UseCustomTemplate>
-                  <CustomTemplate>@{
-    Report report = Model;
-    ReportView view = report.CurrentView;
-}
-
-&lt;button type="button" id="exec_report_nw_button" class="btn btn-primary"&gt;Orders - New window&lt;/button&gt; 
-
-&lt;script&gt;
-    $(document).ready(function () {
-        $("#exec_report_nw_button").unbind("click").bind("click", function () {
-            //Execute a report in a new window
-            _main.executeReport("\\Search - Orders.srex", "", "");
-        });
-    });
-&lt;/script&gt;</CustomTemplate>
-                  <SortOrder>1</SortOrder>
-                </ReportView>
-              </Views>
-              <TemplateName>Widget</TemplateName>
-              <Parameters>
-                <Parameter>
-                  <Name>widget_icon</Name>
-                  <Value>fa-solid fa-magnifying-glass</Value>
-                </Parameter>
-                <Parameter>
-                  <Name>widget_color</Name>
-                  <Value>success</Value>
-                </Parameter>
-                <Parameter>
-                  <Name>widget_body_css</Name>
-                  <Value>text-align:center</Value>
-                </Parameter>
-              </Parameters>
-              <SortOrder>1</SortOrder>
-            </ReportView>
-            <ReportView>
-              <GUID>66f0c4bc-4d83-4ceb-8f6c-ca3adf8f85d5</GUID>
-              <Name>Browse</Name>
-              <Views>
-                <ReportView>
-                  <GUID>137aeb5c-ee97-4538-b959-26777da799ca</GUID>
-                  <Name>Buttons</Name>
-                  <TemplateName>Free</TemplateName>
-                  <UseCustomTemplate>true</UseCustomTemplate>
-                  <CustomTemplate>@{
-    Report report = Model;
-    ReportView view = report.CurrentView;
-}
-
-&lt;button type="button" id="view_treeview_folders_button" class="btn btn-primary"&gt;Tree view - 01-Tasks&lt;/button&gt; 
-
-&lt;script&gt;
-    $(document).ready(function () {
-        $("#view_treeview_folders_button").unbind("click").bind("click", function () {
-            //Toggle to folder view and select a given folder
-           _main.toggleFoldersReport(
-                false, //false=Folder, true=Report 
-                "\\Samples\\01-Tasks" //Optional folder to select
-                );
-                
-           _main.showTreeView(true); //Force show tree view in case it was hidden before
-        });
-    });
-&lt;/script&gt;</CustomTemplate>
-                  <SortOrder>1</SortOrder>
-                </ReportView>
-              </Views>
-              <TemplateName>Widget</TemplateName>
-              <Parameters>
-                <Parameter>
-                  <Name>widget_icon</Name>
-                  <Value>fa-solid fa-folder-open</Value>
-                </Parameter>
-                <Parameter>
-                  <Name>widget_color</Name>
-                  <Value>warning</Value>
-                </Parameter>
-                <Parameter>
-                  <Name>widget_body_css</Name>
-                  <Value>text-align:center</Value>
-                </Parameter>
-              </Parameters>
-              <SortOrder>3</SortOrder>
-            </ReportView>
-            <ReportView>
-              <GUID>f8c31668-9ed1-44d2-9f6b-5b260e033a61</GUID>
-              <Name>Browse</Name>
-              <Views>
-                <ReportView>
-                  <GUID>00d94be4-b48a-471d-9846-e300a2c7504a</GUID>
-                  <Name>Buttons</Name>
-                  <TemplateName>Free</TemplateName>
-                  <UseCustomTemplate>true</UseCustomTemplate>
-                  <CustomTemplate>@{
-    Report report = Model;
-    ReportView view = report.CurrentView;
-}
-
-&lt;button type="button" id="view_folder_button" class="btn btn-primary"&gt;Folder - 05-Scripts&lt;/button&gt; 
-
-&lt;script&gt;
-    $(document).ready(function () {
-        $("#view_folder_button").unbind("click").bind("click", function () {
-        
-            //Hide the left tree view
-            _main.showTreeView(false); 
-            
-            //Toggle to folder view, select a given folder
-           _main.toggleFoldersReport(
-                false, //false=Folder, true=Report 
-                "\\Samples\\05-Scripts", //Optional folder to select
-            );
-        });
-    });
-&lt;/script&gt;</CustomTemplate>
-                  <SortOrder>1</SortOrder>
-                </ReportView>
-              </Views>
-              <TemplateName>Widget</TemplateName>
-              <Parameters>
-                <Parameter>
-                  <Name>widget_icon</Name>
-                  <Value>fa-solid fa-folder-open</Value>
-                </Parameter>
-                <Parameter>
-                  <Name>widget_color</Name>
-                  <Value>danger</Value>
-                </Parameter>
-                <Parameter>
-                  <Name>widget_body_css</Name>
-                  <Value>text-align:center</Value>
-                </Parameter>
-              </Parameters>
-              <SortOrder>4</SortOrder>
-            </ReportView>
-          </Views>
-          <TemplateName>Container</TemplateName>
-          <Parameters>
-            <Parameter>
-              <Name>grid_layout</Name>
-              <Value>col-sm-3;col-sm-3;col-sm-3;col-sm-3;
-</Value>
-            </Parameter>
-          </Parameters>
-          <SortOrder>6</SortOrder>
-        </ReportView>
-        <ReportView>
-          <GUID>3b4bed5f-3dde-47df-a015-0bb16b812961</GUID>
-          <Name>Check</Name>
-          <TemplateName>Free</TemplateName>
-          <UseCustomTemplate>true</UseCustomTemplate>
-          <CustomTemplate>&lt;script&gt;
-if (typeof _main == 'undefined') {
-    alert('This will work only as a Startup Report in the Web Report Server');
-}
-&lt;/script&gt;</CustomTemplate>
           <SortOrder>2</SortOrder>
-        </ReportView>
-        <ReportView>
-          <GUID>b6ad7879-3812-41b8-a730-c8c8ef452f08</GUID>
-          <Name>Container</Name>
-          <Views>
-            <ReportView>
-              <GUID>da4bcc44-077e-4b39-a3dc-7facd557ad32</GUID>
-              <Name>Orders</Name>
-              <TemplateName>Free</TemplateName>
-              <UseCustomTemplate>true</UseCustomTemplate>
-              <CustomTemplate>@{
-    Report report = Model;
-}
-
-
-&lt;div id='exec_report_search' class="btn_rcorners"&gt;
-
-&lt;span class="fa-solid fa-dollar-sign btn_glyphicon text-info"&gt;&lt;/span&gt;
-
-&lt;div class='btn_txt'&gt;
-    &lt;span&gt;Search an Order&lt;br&gt;Same window&lt;/span&gt;
-&lt;/div&gt;
-
-  &lt;span class="fa-solid fa-magnifying-glass btn_glyphicon text-success"&gt;&lt;/span&gt;
-&lt;/div&gt;
-
-
-&lt;script&gt;
-    $(document).ready(function () {
-        $("#exec_report_search").unbind("click").bind("click", function () {
-            //Execute a report in the current window
-            _main.executeReportFromMenu("\\Search - Orders.srex", "", "", "Search - Orders");
-        });    
-    });
-&lt;/script&gt;
-</CustomTemplate>
-              <SortOrder>2</SortOrder>
-            </ReportView>
-            <ReportView>
-              <GUID>88a90c60-61eb-4d7f-95ad-30ad7f4af6bb</GUID>
-              <Name>Orders - New window</Name>
-              <TemplateName>Free</TemplateName>
-              <UseCustomTemplate>true</UseCustomTemplate>
-              <CustomTemplate>@{
-    Report report = Model;
-    var searchOrderName = report.TranslateRepository("ReportDisplayName", "Search - Orders.srex", "Search - Orders");
-}
-
-
-&lt;div id='exec_report_search_nw' class="btn_rcorners"&gt;
-
-&lt;span class="fa-solid fa-dollar-sign btn_glyphicon text-success"&gt;&lt;/span&gt;
-
-&lt;div class='btn_txt'&gt;
-    &lt;span&gt;Search an Order&lt;br&gt;New window&lt;/span&gt;
-&lt;/div&gt;
-
-  &lt;span class="fa-solid fa-magnifying-glass btn_glyphicon text-success"&gt;&lt;/span&gt;
-&lt;/div&gt;
-
-
-&lt;script&gt;
-    $(document).ready(function () {
-        $("#exec_report_search_nw").unbind("click").bind("click", function () {
-            //Execute a report in a new window
-            _main.executeReport("\\Search - Orders.srex", "", "");
-        });
-    });
-&lt;/script&gt;
-</CustomTemplate>
-              <SortOrder>1</SortOrder>
-            </ReportView>
-            <ReportView>
-              <GUID>3d7ac90c-3910-4baa-90ba-5c038cd64904</GUID>
-              <Name>Browse</Name>
-              <TemplateName>Free</TemplateName>
-              <UseCustomTemplate>true</UseCustomTemplate>
-              <CustomTemplate>@{
-    Report report = Model;
-}
-
-
-&lt;div id='view_treeview_folders' class="btn_rcorners"&gt;
-
-&lt;span class="fa-solid fa-folder-open btn_glyphicon text-warning"&gt;&lt;/span&gt;
-
-&lt;div class='btn_txt'&gt;
-    &lt;span&gt;Open a folder&lt;br&gt;01-Tasks&lt;/span&gt;
-&lt;/div&gt;
-
-  &lt;span class="fa-solid fa-chevron-down btn_glyphicon text-success"&gt;&lt;/span&gt;
-&lt;/div&gt;
-
-
-&lt;script&gt;
-        $("#view_treeview_folders").unbind("click").bind("click", function () {
-            //Toggle to folder view and select a given folder
-           _main.toggleFoldersReport(
-                false, //false=Folder, true=Report 
-                "\\Samples\\01-Tasks" //Optional folder to select
-                );
-                
-           _main.showTreeView(true); //Force show tree view in case it was hidden before
-        });
-&lt;/script&gt;
-</CustomTemplate>
-              <SortOrder>3</SortOrder>
-            </ReportView>
-            <ReportView>
-              <GUID>6d59354a-31c6-4e56-9565-16e981c2f2d4</GUID>
-              <Name>Browse</Name>
-              <TemplateName>Free</TemplateName>
-              <UseCustomTemplate>true</UseCustomTemplate>
-              <CustomTemplate>@{
-    Report report = Model;
-}
-
-
-&lt;div id='view_folder' class="btn_rcorners"&gt;
-
-&lt;span class="fa-solid fa-folder-open btn_glyphicon text-danger"&gt;&lt;/span&gt;
-
-&lt;div class='btn_txt'&gt;
-    &lt;span&gt;Open a folder&lt;br&gt;05-Scripts&lt;/span&gt;
-&lt;/div&gt;
-
-  &lt;span class="fa-solid fa-chevron-down btn_glyphicon text-success"&gt;&lt;/span&gt;
-&lt;/div&gt;
-
-
-&lt;script&gt;
-    $(document).ready(function () {
-        $("#view_folder").unbind("click").bind("click", function () {
-        
-            //Hide the left tree view
-            _main.showTreeView(false); 
-            
-            //Toggle to folder view, select a given folder
-           _main.toggleFoldersReport(
-                false, //false=Folder, true=Report 
-                "\\Samples\\05-Scripts", //Optional folder to select
-            );
-        });
-    });
-&lt;/script&gt;
-</CustomTemplate>
-              <SortOrder>4</SortOrder>
-            </ReportView>
-          </Views>
-          <TemplateName>Container</TemplateName>
-          <Parameters>
-            <Parameter>
-              <Name>grid_layout</Name>
-              <Value>(col-sm-2);col-sm-2;col-sm-2;col-sm-2;col-sm-2;(col-sm-2)
-</Value>
-            </Parameter>
-          </Parameters>
-          <SortOrder>4</SortOrder>
-        </ReportView>
-        <ReportView>
-          <GUID>360feb7a-03f0-457b-b5fd-a06cc525db39</GUID>
-          <Name>Separator</Name>
-          <TemplateName>Free</TemplateName>
-          <UseCustomTemplate>true</UseCustomTemplate>
-          <CustomTemplate>&lt;hr&gt;
-Another look:</CustomTemplate>
-          <SortOrder>5</SortOrder>
-        </ReportView>
-        <ReportView>
-          <GUID>6909e023-34ea-42a0-906e-08682bde49b0</GUID>
-          <Name>CSS</Name>
-          <TemplateName>Free</TemplateName>
-          <UseCustomTemplate>true</UseCustomTemplate>
-          <CustomTemplate>&lt;style type="text/css"&gt;
-
-.btn_rcorners {
-    border-radius: 25px;
-    border: 2px solid grey;
-    background: #F5F5F5;
-    padding: 20px;
-    text-align: center;
-    cursor: pointer;
-    display: inline-block;
-    width: 200px;
-    height: 200px;
-}
-
-.btn_rcorners:hover {
-    background : #dcdcdc;
-}
-
-.btn_text {
-    overflow: visible;
-    white-space: nowrap;
-    text-align: center;
-    font-style: normal;
-    font-weight: normal;
-    font-size: 18px;
-    color: rgba(143,143,143,1);
-    margin: 10px 0px;
-}    
-
-.btn_glyphicon {
-    font-size: 40px;
-    margin: 10px;
-}
-
-
-
-&lt;/style&gt;</CustomTemplate>
-          <SortOrder>1</SortOrder>
         </ReportView>
       </Views>
       <TemplateName>Report</TemplateName>
