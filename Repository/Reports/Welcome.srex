@@ -1,0 +1,134 @@
+<?xml version="1.0"?>
+<Report xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+  <GUID>554187df-1a1e-4cb1-b571-1eb3cad1f5ee</GUID>
+  <ViewGUID>e42b4431-77da-43e0-817f-c551be5c90ea</ViewGUID>
+  <Sources>
+    <ReportSource>
+      <GUID>2589a9d8-ad42-4fa1-9ec4-083ab132b9f1</GUID>
+      <Name>Northwind (Repository)</Name>
+      <ConnectionGUID>1</ConnectionGUID>
+      <MetaData />
+      <MetaSourceGUID>52833575-11ae-4b7d-8b5e-0f9b29d1267a</MetaSourceGUID>
+    </ReportSource>
+  </Sources>
+  <Models>
+    <ReportModel>
+      <GUID>cfd7ed35-1e40-4273-b076-5ef40a55aa42</GUID>
+      <Name>Model</Name>
+      <SourceGUID>2589a9d8-ad42-4fa1-9ec4-083ab132b9f1</SourceGUID>
+    </ReportModel>
+  </Models>
+  <Views>
+    <ReportView>
+      <GUID>e42b4431-77da-43e0-817f-c551be5c90ea</GUID>
+      <Name>View</Name>
+      <Views>
+        <ReportView>
+          <GUID>e43d17b0-aa2a-4504-8afd-31217547ae26</GUID>
+          <Name>Welcome</Name>
+          <TemplateName>Free</TemplateName>
+          <UseCustomTemplate>true</UseCustomTemplate>
+          <CustomTemplate>&lt;style type="text/css"&gt;
+.demo-welcome { max-width: 1100px; margin: 0 auto; }
+.demo-welcome .lead { font-size: 1.15rem; }
+.demo-tile { cursor: pointer; height: 100%; transition: background .15s, box-shadow .15s; }
+.demo-tile:hover { background: #f1f5f9; box-shadow: 0 2px 8px rgba(0,0,0,.12); }
+.demo-tile .demo-icon { font-size: 30px; margin-bottom: 8px; }
+.demo-tile .card-title { font-size: 1.05rem; font-weight: 600; margin-bottom: 4px; }
+.demo-tile .card-text { font-size: .9rem; color: #5b6875; }
+&lt;/style&gt;
+
+&lt;div class="demo-welcome"&gt;
+  &lt;h1 class="text-center mt-3"&gt;Seal Report live demo&lt;/h1&gt;
+  &lt;p class="lead text-center"&gt;
+    Seal Report is a free and open source reporting tool (MIT license).&lt;br&gt;
+    Run the sample reports below on the Northwind database, or browse all the samples in the folders.
+  &lt;/p&gt;
+
+  &lt;div class="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-3 mt-2"&gt;
+    &lt;div class="col"&gt;&lt;div class="card demo-tile" data-path="\Overview - Sales.srex" data-name="Overview - Sales"&gt;&lt;div class="card-body text-center"&gt;
+      &lt;div class="demo-icon text-primary"&gt;&lt;span class="fa-solid fa-gauge-high"&gt;&lt;/span&gt;&lt;/div&gt;
+      &lt;div class="card-title"&gt;Sales overview&lt;/div&gt;&lt;div class="card-text"&gt;Dashboard with KPIs, charts and tables&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;
+    &lt;div class="col"&gt;&lt;div class="card demo-tile" data-path="\Search - Orders.srex" data-name="Search - Orders"&gt;&lt;div class="card-body text-center"&gt;
+      &lt;div class="demo-icon text-success"&gt;&lt;span class="fa-solid fa-magnifying-glass"&gt;&lt;/span&gt;&lt;/div&gt;
+      &lt;div class="card-title"&gt;Search orders&lt;/div&gt;&lt;div class="card-text"&gt;Restrictions to filter the orders and drill to the details&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;
+    &lt;div class="col"&gt;&lt;div class="card demo-tile" data-path="\Samples\04-Charts gallery - Basics.srex" data-name="Charts gallery - Basics"&gt;&lt;div class="card-body text-center"&gt;
+      &lt;div class="demo-icon text-info"&gt;&lt;span class="fa-solid fa-chart-column"&gt;&lt;/span&gt;&lt;/div&gt;
+      &lt;div class="card-title"&gt;Charts gallery&lt;/div&gt;&lt;div class="card-text"&gt;Bars, lines and pies with Chart JS, ECharts, Plotly and ScottPlot&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;
+    &lt;div class="col"&gt;&lt;div class="card demo-tile" data-path="\Samples\03-Cross tab - Model layouts.srex" data-name="Cross tab - Model layouts"&gt;&lt;div class="card-body text-center"&gt;
+      &lt;div class="demo-icon text-warning"&gt;&lt;span class="fa-solid fa-table-cells"&gt;&lt;/span&gt;&lt;/div&gt;
+      &lt;div class="card-title"&gt;Cross tables&lt;/div&gt;&lt;div class="card-text"&gt;Pivot tables with totals and several layouts&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;
+    &lt;div class="col"&gt;&lt;div class="card demo-tile" data-path="\Samples\20-KPI.srex" data-name="KPI"&gt;&lt;div class="card-body text-center"&gt;
+      &lt;div class="demo-icon text-danger"&gt;&lt;span class="fa-solid fa-bullseye"&gt;&lt;/span&gt;&lt;/div&gt;
+      &lt;div class="card-title"&gt;KPIs&lt;/div&gt;&lt;div class="card-text"&gt;Key performance indicators with trends&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;
+    &lt;div class="col"&gt;&lt;div class="card demo-tile" data-path="\Samples\05-Maps.srex" data-name="Maps"&gt;&lt;div class="card-body text-center"&gt;
+      &lt;div class="demo-icon text-primary"&gt;&lt;span class="fa-solid fa-earth-europe"&gt;&lt;/span&gt;&lt;/div&gt;
+      &lt;div class="card-title"&gt;Maps&lt;/div&gt;&lt;div class="card-text"&gt;Values displayed on maps&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;
+    &lt;div class="col"&gt;&lt;div class="card demo-tile" data-path="\Samples\15-Cards.srex" data-name="Cards"&gt;&lt;div class="card-body text-center"&gt;
+      &lt;div class="demo-icon text-success"&gt;&lt;span class="fa-solid fa-id-card"&gt;&lt;/span&gt;&lt;/div&gt;
+      &lt;div class="card-title"&gt;Cards&lt;/div&gt;&lt;div class="card-text"&gt;Records displayed as cards&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;
+    &lt;div class="col"&gt;&lt;div class="card demo-tile" data-path="\Renderer PDF - Invoice.srex" data-name="Renderer PDF - Invoice"&gt;&lt;div class="card-body text-center"&gt;
+      &lt;div class="demo-icon text-info"&gt;&lt;span class="fa-solid fa-file-pdf"&gt;&lt;/span&gt;&lt;/div&gt;
+      &lt;div class="card-title"&gt;PDF invoice&lt;/div&gt;&lt;div class="card-text"&gt;Invoice rendered in PDF, use the Export menu&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;
+  &lt;/div&gt;
+
+  &lt;div class="text-center mt-4"&gt;
+    &lt;button type="button" id="demo_browse_samples" class="btn btn-primary"&gt;&lt;span class="fa-solid fa-folder-open"&gt;&lt;/span&gt;&amp;nbsp;Browse all the samples&lt;/button&gt;
+  &lt;/div&gt;
+
+  &lt;div class="alert alert-light border mt-4"&gt;
+    &lt;b&gt;About this demo:&lt;/b&gt; the reports can be executed and exported (Excel, PDF, CSV), they cannot be modified.
+    The Report Designer, the AI agents, the MCP server for the AI clients and the schedules are available in the installation on your own server.
+    &lt;div class="mt-2"&gt;
+      &lt;a href="https://sealreport.org" target="_blank"&gt;&lt;span class="fa-solid fa-book"&gt;&lt;/span&gt;&amp;nbsp;Documentation&lt;/a&gt;
+      &amp;nbsp;&amp;nbsp;|&amp;nbsp;&amp;nbsp;
+      &lt;a href="https://github.com/ariacom/Seal-Report/releases" target="_blank"&gt;&lt;span class="fa-solid fa-download"&gt;&lt;/span&gt;&amp;nbsp;Download&lt;/a&gt;
+      &amp;nbsp;&amp;nbsp;|&amp;nbsp;&amp;nbsp;
+      &lt;a href="https://github.com/ariacom/Seal-Report" target="_blank"&gt;&lt;span class="fa-brands fa-github"&gt;&lt;/span&gt;&amp;nbsp;Source code on GitHub&lt;/a&gt;
+    &lt;/div&gt;
+  &lt;/div&gt;
+&lt;/div&gt;
+
+&lt;script&gt;
+    $(document).ready(function () {
+        $(".demo-tile").unbind("click").bind("click", function () {
+            if (typeof _main == 'undefined') return;
+            //Execute the report in a new window
+            _main.executeReport($(this).data("path"), "", "");
+        });
+        $("#demo_browse_samples").unbind("click").bind("click", function () {
+            if (typeof _main == 'undefined') return;
+            //Folder view with the Samples folder selected
+            _main.toggleFoldersReport(false, "\\Samples");
+            _main.showTreeView(true);
+        });
+    });
+&lt;/script&gt;
+</CustomTemplate>
+          <SortOrder>1</SortOrder>
+        </ReportView>
+      </Views>
+      <TemplateName>Report</TemplateName>
+      <Parameters>
+        <Parameter>
+          <Name>information_mode</Name>
+          <Value>disabled</Value>
+        </Parameter>
+        <Parameter>
+          <Name>messages_mode</Name>
+          <Value>disabled</Value>
+        </Parameter>
+        <Parameter>
+          <Name>execute_button</Name>
+          <Value>False</Value>
+        </Parameter>
+        <Parameter>
+          <Name>resultsmenu_enabled</Name>
+          <Value>False</Value>
+        </Parameter>
+      </Parameters>
+      <SortOrder>1</SortOrder>
+    </ReportView>
+  </Views>
+  <Cancel>false</Cancel>
+</Report>
