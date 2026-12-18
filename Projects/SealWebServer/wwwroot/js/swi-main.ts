@@ -958,9 +958,12 @@ class SWIMain {
                     iconButton.append($("<span class='" + _main._reportIcon + "'></span>"));
                     $td.append(iconButton);
                 }
-                var button = $("<button>").prop("type", "button").prop("title", SWIUtil.tr2("Views and outputs")).addClass("btn btn-secondary btn-table report-output");
-                button.append($("<span class='fa-solid fa-table-list'></span>"));
-                $td.append(button);
+                //Not shown if the report has only its main view and no output for the user
+                if (file.showoutputs) {
+                    var button = $("<button>").prop("type", "button").prop("title", SWIUtil.tr2("Views and outputs")).addClass("btn btn-secondary btn-table report-output");
+                    button.append($("<span class='fa-solid fa-table-list'></span>"));
+                    $td.append(button);
+                }
                 //Schedules of the report: full clock if the report has a schedule
                 if (file.showschedules) {
                     button = $("<button>").prop("type", "button").prop("title", SWIUtil.tr2(file.isscheduled ? "This report has a schedule" : "Schedules")).addClass("btn btn-secondary btn-table report-schedule d-none d-sm-inline-block");

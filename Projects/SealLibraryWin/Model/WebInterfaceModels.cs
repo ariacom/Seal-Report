@@ -385,6 +385,11 @@ namespace Seal.Model
         public bool showschedules;
 
         /// <summary>
+        /// True if the button 'Views and outputs' is shown: the report has another view or an output the user can execute
+        /// </summary>
+        public bool showoutputs;
+
+        /// <summary>
         /// Right applied on the file/report:
         /// 0: No right
         /// 1: Execute reports / View files

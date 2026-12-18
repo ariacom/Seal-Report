@@ -1513,14 +1513,33 @@ namespace Seal.Model
         /// </summary>
         static public (bool isTask, bool hasSchedule) GetListingFlags(string path)
         {
+            var info = GetListingInfo(path);
+            return (info.IsTask, info.HasSchedule);
+        }
+
+        /// <summary>
+        /// Lightweight read of a report file (without a full load) for the web listing: Task kind, schedules, and the views and outputs proposed by the panel 'Views and outputs'.
+        /// </summary>
+        static public ReportListingInfo GetListingInfo(string path)
+        {
+            var result = new ReportListingInfo();
             try
             {
-                //Report files are small (a few KB): a single read + substring check is the cheapest way to flag both.
+                //Report files are small (a few KB): a single read + substring check is the cheapest way to flag Task and schedules.
                 //Safe because string values are XML-escaped (no CDATA in .srex), so these tags only appear as structural elements.
                 string content = File.ReadAllText(path);
-                return (content.Contains("<Kind>Task</Kind>"), content.Contains("<ReportSchedule>"));
+                result.IsTask = content.Contains("<Kind>Task</Kind>");
+                result.HasSchedule = content.Contains("<ReportSchedule>");
+                //Root views and outputs (WebExec and PublicExec are true by default, so serialized only when false)
+                var root = System.Xml.Linq.XDocument.Parse(content).Root;
+                var mainViewGUID = (string)root.Element("ViewGUID");
+                var views = root.Element("Views")?.Elements("ReportView") ?? Enumerable.Empty<System.Xml.Linq.XElement>();
+                result.OtherWebViews = views.Count(i => (string)i.Element("GUID") != mainViewGUID && (string)i.Element("WebExec") != "false");
+                var outputs = root.Element("Outputs")?.Elements("ReportOutput") ?? Enumerable.Empty<System.Xml.Linq.XElement>();
+                result.Outputs = outputs.Select(i => (publicExec: (string)i.Element("PublicExec") != "false", userName: (string)i.Element("UserName") ?? "")).ToList();
             }
-            catch { return (false, false); } //best effort: a non-readable file simply gets the default flags
+            catch { } //best effort: a non-readable file simply gets the default values
+            return result;
         }
 
         /// <summary>
@@ -3442,5 +3461,39 @@ namespace Seal.Model
         }
 
         #endregion
+    }
+
+    /// <summary>
+    /// Information of a report file for the web listing (see Report.GetListingInfo)
+    /// </summary>
+    public class ReportListingInfo
+    {
+        /// <summary>
+        /// The report Kind is Task
+        /// </summary>
+        public bool IsTask;
+
+        /// <summary>
+        /// The report defines at least one schedule
+        /// </summary>
+        public bool HasSchedule;
+
+        /// <summary>
+        /// Number of root views executable from the web, except the main view
+        /// </summary>
+        public int OtherWebViews;
+
+        /// <summary>
+        /// Outputs of the report: public execution and user name
+        /// </summary>
+        public List<(bool publicExec, string userName)> Outputs = new List<(bool publicExec, string userName)>();
+
+        /// <summary>
+        /// True if the panel 'Views and outputs' proposes another view or an output to the user (same rule as the Web Report Server)
+        /// </summary>
+        public bool HasViewOrOutputChoice(bool canExecuteOutputs, string userName)
+        {
+            return OtherWebViews > 0 || (canExecuteOutputs && Outputs.Exists(i => i.publicExec || string.IsNullOrEmpty(i.userName) || i.userName == userName));
+        }
     }
 }

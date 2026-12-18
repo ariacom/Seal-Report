@@ -11786,6 +11786,11 @@
             isTask = the report Kind is Task, hasSchedule = the report defines at least one schedule.
             </summary>
         </member>
+        <member name="M:Seal.Model.Report.GetListingInfo(System.String)">
+            <summary>
+            Lightweight read of a report file (without a full load) for the web listing: Task kind, schedules, and the views and outputs proposed by the panel 'Views and outputs'.
+            </summary>
+        </member>
         <member name="M:Seal.Model.Report.LoadFromFile(System.String,Seal.Model.Repository,System.Boolean,System.Boolean,System.Int32)">
             <summary>
             Load a report from a file
@@ -12343,6 +12348,36 @@
         <member name="M:Seal.Model.Report.LogExecution">
             <summary>
             Log the report execution in the Log repository folder
+            </summary>
+        </member>
+        <member name="T:Seal.Model.ReportListingInfo">
+            <summary>
+            Information of a report file for the web listing (see Report.GetListingInfo)
+            </summary>
+        </member>
+        <member name="F:Seal.Model.ReportListingInfo.IsTask">
+            <summary>
+            The report Kind is Task
+            </summary>
+        </member>
+        <member name="F:Seal.Model.ReportListingInfo.HasSchedule">
+            <summary>
+            The report defines at least one schedule
+            </summary>
+        </member>
+        <member name="F:Seal.Model.ReportListingInfo.OtherWebViews">
+            <summary>
+            Number of root views executable from the web, except the main view
+            </summary>
+        </member>
+        <member name="F:Seal.Model.ReportListingInfo.Outputs">
+            <summary>
+            Outputs of the report: public execution and user name
+            </summary>
+        </member>
+        <member name="M:Seal.Model.ReportListingInfo.HasViewOrOutputChoice(System.Boolean,System.String)">
+            <summary>
+            True if the panel 'Views and outputs' proposes another view or an output to the user (same rule as the Web Report Server)
             </summary>
         </member>
         <member name="T:Seal.Model.ReportComponent">
@@ -21554,6 +21589,11 @@
         <member name="F:Seal.Model.SWIFile.showschedules">
             <summary>
             True if the schedules button is shown: the user can create a web schedule for the report, or edit the schedules defined in the report
+            </summary>
+        </member>
+        <member name="F:Seal.Model.SWIFile.showoutputs">
+            <summary>
+            True if the button 'Views and outputs' is shown: the report has another view or an output the user can execute
             </summary>
         </member>
         <member name="F:Seal.Model.SWIFile.right">

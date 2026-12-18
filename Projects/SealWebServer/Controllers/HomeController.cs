@@ -1124,7 +1124,11 @@ namespace SealWebServer.Controllers
                     if (file.isreport)
                     {
                         //Lightweight scan of the report file to flag Task reports and scheduled reports in the listing
-                        (file.istask, file.isscheduled) = Report.GetListingFlags(file.targetpath != null ? getFullPath(file.targetpath) : newPath);
+                        var listingInfo = Report.GetListingInfo(file.targetpath != null ? getFullPath(file.targetpath) : newPath);
+                        file.istask = listingInfo.IsTask;
+                        file.isscheduled = listingInfo.HasSchedule;
+                        //Same rule as SWIGetReportDetail: with only the main view, the panel would bring nothing more than the execution
+                        file.showoutputs = listingInfo.HasViewOrOutputChoice((FolderRight)file.right >= FolderRight.ExecuteReportOuput, WebUser.Name);
                         if (webScheduledPaths.Contains(file.targetpath ?? file.path)) file.isscheduled = true;
                         //Same rules as SWIGetReportDetail: right 'Edit schedules' to create a web schedule, right 'Edit' for the schedules defined in the report (the right of a shortcut is the most restrictive of both folders)
                         file.showschedules = !file.broken && ((WebUser.CanUseWebSchedules && (FolderRight)file.right >= FolderRight.Schedule) || (file.isscheduled && canEditReportSchedules(folder, file.right)));
@@ -1262,6 +1266,7 @@ namespace SealWebServer.Controllers
                     istask = file.istask,
                     isscheduled = file.isscheduled,
                     showschedules = file.showschedules,
+                    showoutputs = file.showoutputs,
                     right = file.right,
                     reportdownload = file.reportdownload
                 });
