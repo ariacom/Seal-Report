@@ -117,16 +117,6 @@
       <SourceGUID>9a05a916-9500-4113-8dc5-100679b0f4db</SourceGUID>
       <Elements>
         <ReportElement>
-          <GUID>bf5a07f3-d06e-44ca-8950-db9b06a4b585</GUID>
-          <Name>sr_audit.event_type</Name>
-          <DisplayName />
-          <PivotPosition>Column</PivotPosition>
-          <AggregateFunction>Count</AggregateFunction>
-          <SerieDefinition>Splitter</SerieDefinition>
-          <MetaColumnGUID>b6ee0220-283e-4a81-9b7a-9b96438f2e79</MetaColumnGUID>
-          <SQL />
-        </ReportElement>
-        <ReportElement>
           <GUID>9cdf0631-d0ff-4afb-924e-3f917cc362d0</GUID>
           <Name>CONVERT(date, sr_audit.event_date)</Name>
           <DisplayName />
@@ -150,24 +140,12 @@
           <ChartJSSerie>Bar</ChartJSSerie>
           <SerieSortType>AxisLabel</SerieSortType>
           <MetaColumnGUID>b6ee0220-283e-4a81-9b7a-9b96438f2e79</MetaColumnGUID>
+          <SQL>CASE WHEN sr_audit.event_type IN ('EventError','ReportExecutionError') THEN 1 END</SQL>
           <SetNullToZero>true</SetNullToZero>
         </ReportElement>
       </Elements>
-      <Restriction>[45e3a54e-7633-4346-a23e-ed1a911a6328]
-AND [3d13a079-5104-4fd6-9415-9a5ec4e91e6a]</Restriction>
+      <Restriction>[3d13a079-5104-4fd6-9415-9a5ec4e91e6a]</Restriction>
       <Restrictions>
-        <ReportRestriction>
-          <GUID>45e3a54e-7633-4346-a23e-ed1a911a6328</GUID>
-          <Name>sr_audit.event_type</Name>
-          <DisplayName />
-          <PivotPosition>Row</PivotPosition>
-          <AggregateFunction>Count</AggregateFunction>
-          <MetaColumnGUID>b6ee0220-283e-4a81-9b7a-9b96438f2e79</MetaColumnGUID>
-          <EnumValues>
-            <string>EventError</string>
-            <string>ReportExecutionError</string>
-          </EnumValues>
-        </ReportRestriction>
         <ReportRestriction>
           <GUID>3d13a079-5104-4fd6-9415-9a5ec4e91e6a</GUID>
           <Name>CONVERT(date, sr_audit.event_date)</Name>
