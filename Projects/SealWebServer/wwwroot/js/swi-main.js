@@ -675,6 +675,33 @@ class SWIMain {
     ReloadReportsTable() {
         _main.LoadReports(_main._tree.getSelected());
     }
+    /** Shows the panel of a report row (views and outputs, or schedules) with a wait message, returns its content */
+    openRowPanel($target) {
+        $outputPanel.hide();
+        var $tableBody = $("#output-panel-content");
+        $tableBody.empty();
+        $tableBody.append($("<div class='output-item output-loading'>").append($("<span class='spinner-border spinner-border-sm me-1 align-middle' role='status' aria-hidden='true'>")).append($("<span>").html(" " + SWIUtil.tr("Please wait") + "...")));
+        $outputPanel.css({
+            'display': 'inline',
+            'position': 'absolute',
+            'z-index': '10000',
+            'left': ($target.offset()?.left ?? 0) - ($outputPanel.width() ?? 0),
+            'top': ($target.offset()?.top ?? 0) - 30,
+            'opacity': 0.6
+        }).show();
+        $("#output-panel-close").unbind("click").on("click", function () {
+            $outputPanel.hide();
+        });
+        $outputPanel.unbind("mouseleave").on("mouseleave", function () {
+            $outputPanel.hide();
+        });
+        return $tableBody;
+    }
+    /** Positions the panel of a report row with its final size */
+    placeRowPanel($target) {
+        var top = ($target.offset()?.top ?? 0) + 40 - ($outputPanel.height() ?? 0);
+        $outputPanel.css({ top: top, left: ($target.offset()?.left ?? 0) - ($outputPanel.width() ?? 0), position: 'absolute' });
+    }
     LoadReports(path) {
         if (!path)
             return;
@@ -821,8 +848,9 @@ class SWIMain {
             }
             if (file.istask)
                 $nameWrapper.append($("<span>").addClass("report-kind-icon fa-solid fa-gears").prop("title", SWIUtil.tr2("Task: only the tasks are executed")));
+            //Always visible (the buttons are shown on hover): opens the schedules of the report if the user can see them
             if (file.isscheduled)
-                $nameWrapper.append($("<span>").addClass("report-schedule-icon fa-solid fa-clock").prop("title", SWIUtil.tr2("This report has a schedule")));
+                $nameWrapper.append($("<span>").addClass("report-schedule-icon fa-solid fa-clock" + (file.showschedules && !file.broken ? " report-schedule" : "")).prop("title", SWIUtil.tr2("This report has a schedule")));
             var $td = $("<div>").addClass("report-actions").data("path", actionPath).data("name", file.name).data("isReport", file.isreport);
             $nameWrapper.append($td);
             $nameTd.append($nameWrapper);
@@ -836,6 +864,12 @@ class SWIMain {
                 var button = $("<button>").prop("type", "button").prop("title", SWIUtil.tr2("Views and outputs")).addClass("btn btn-secondary btn-table report-output");
                 button.append($("<span class='fa-solid fa-table-list'></span>"));
                 $td.append(button);
+                //Schedules of the report: full clock if the report has a schedule
+                if (file.showschedules) {
+                    button = $("<button>").prop("type", "button").prop("title", SWIUtil.tr2(file.isscheduled ? "This report has a schedule" : "Schedules")).addClass("btn btn-secondary btn-table report-schedule d-none d-sm-inline-block");
+                    button.append($("<span class='" + (file.isscheduled ? "fa-solid" : "fa-regular") + " fa-clock'></span>"));
+                    $td.append(button);
+                }
                 if (file.reportdownload) {
                     button = $("<button>").prop("type", "button").prop("title", SWIUtil.tr2("Download report")).addClass("btn btn-secondary btn-table report-download d-none d-sm-inline-block");
                     button.append($("<span class='fa-solid fa-circle-down'></span>"));
@@ -896,6 +930,23 @@ class SWIMain {
                 _main.executeReportFromMenu(path, "", "", name);
             }
         });
+        //Clock button of the row or clock shown next to the report name
+        $(".report-schedule").unbind("click").on("click", function (e) {
+            e.stopPropagation();
+            var $target = $(e.currentTarget);
+            var path = $target.closest("td").data("path");
+            var $tableBody = _main.openRowPanel($target);
+            _gateway.GetReportDetail(path, function (data) {
+                $outputPanel.css("opacity", "1");
+                $tableBody.empty();
+                //A schedule saved or deleted changes the clock of the report
+                SWISchedule.FillPanel($tableBody, path, data, function () { _main.ReloadReportsTable(); });
+                _main.placeRowPanel($target);
+            }, function (data) {
+                SWIUtil.ShowMessage("alert-danger", data.error, 0);
+                $outputPanel.hide();
+            });
+        });
         $(".report-download").unbind("click").on("click", function (e) {
             $outputPanel.hide();
             const path = $(e.currentTarget).parent().data("path");
@@ -913,26 +964,8 @@ class SWIMain {
             });
         });
         $(".report-output").unbind("click").on("click", function (e) {
-            $outputPanel.hide();
             var $target = $(e.currentTarget);
-            var $tableBody = $("#output-panel-content");
-            var top = ($target.offset()?.top ?? 0) - 30;
-            $tableBody.empty();
-            $tableBody.append($("<div class='output-item output-loading'>").append($("<span class='spinner-border spinner-border-sm me-1 align-middle' role='status' aria-hidden='true'>")).append($("<span>").html(" " + SWIUtil.tr("Please wait") + "...")));
-            $outputPanel.css({
-                'display': 'inline',
-                'position': 'absolute',
-                'z-index': '10000',
-                'left': ($target.offset()?.left ?? 0) - ($outputPanel.width() ?? 0),
-                'top': top,
-                'opacity': 0.6
-            }).show();
-            $("#output-panel-close").unbind("click").on("click", function () {
-                $outputPanel.hide();
-            });
-            $outputPanel.unbind("mouseleave").on("mouseleave", function () {
-                $outputPanel.hide();
-            });
+            var $tableBody = _main.openRowPanel($target);
             _gateway.GetReportDetail($target.parent().data("path"), function (data) {
                 $outputPanel.css("opacity", "1");
                 $tableBody.empty();
@@ -958,11 +991,7 @@ class SWIMain {
                     }
                     $tableBody.append($item);
                 }
-                //Web schedules of the user
-                SWISchedule.AddToOutputPanel($tableBody, $target.parent().data("path"), data);
-                //adjust position with the final size
-                top = ($target.offset()?.top ?? 0) + 40 - ($outputPanel.height() ?? 0);
-                $outputPanel.css({ top: top, left: ($target.offset()?.left ?? 0) - ($outputPanel.width() ?? 0), position: 'absolute' });
+                _main.placeRowPanel($target);
                 $(".output-execute").unbind("click").on("click", function (e) {
                     $outputPanel.hide();
                     if (!_main._newWindow) {

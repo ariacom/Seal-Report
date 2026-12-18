@@ -3,6 +3,7 @@
   <LogoName>logo.svg</LogoName>
   <WebProductName>Seal Report</WebProductName>
   <WebCssFiles>site-colors.css</WebCssFiles>
+  <SchedulerMode>WebServer</SchedulerMode>
   <TaskFolderName>Seal Report</TaskFolderName>
   <AuditEnabled>true</AuditEnabled>
   <InstallationDirectory />

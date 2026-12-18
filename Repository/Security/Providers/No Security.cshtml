@@ -11,6 +11,13 @@
 		user.Name = ""Guest"";
 		user.AddSecurityGroup(""Guest"");
 	}
-	else user.AddDefaultSecurityGroup();
+	else {
+		//Fixed name: the web schedules and the MCP access tokens require the login name of the user
+		user.Name = ""Default"";
+		user.WebUserName = ""Default"";
+		//Personal folder of the previous versions (user without name)
+		user.PersonalFolderName = ""_"";
+		user.AddDefaultSecurityGroup();
+	}
 }";    
 }

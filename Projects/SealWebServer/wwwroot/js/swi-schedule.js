@@ -386,15 +386,15 @@ var SWISchedule;
         SWIUtil.ShowModal($("#webschedules-dialog"));
     }
     SWISchedule.ShowList = ShowList;
-    /** Adds the web schedules of a report and the 'Schedule...' item in the panel of the views and outputs */
-    function AddToOutputPanel($panel, path, data) {
+    /** Fills the schedules panel of a report: schedules defined in the report, web schedules of the user and the 'New schedule...' item. onChanged is called after a save or a delete */
+    function FillPanel($panel, path, data, onChanged) {
         //Schedules defined in the report file (e.g. Schedule for Tasks), listed for a user having the right Edit on the report
         (data.reportschedules || []).forEach(function (s) {
             var $item = $("<div>").addClass("output-item");
             var $name = $("<a href='#'>").addClass("webschedule-link").text(s.name).attr("title", s.recurrence + (s.enabled ? "" : " - " + SWIUtil.tr2("Disabled")));
             if (!s.enabled)
                 $name.addClass("text-muted");
-            $name.on("click", function (e) { e.preventDefault(); Edit(path, s.guid, undefined, true); });
+            $name.on("click", function (e) { e.preventDefault(); Edit(path, s.guid, onChanged, true); });
             $item.append($name);
             $item.append($("<span>").addClass("output-type-badge output-type-schedule").text(s.istasks ? SWIUtil.tr2("Tasks") : s.outputname).attr("title", SWIUtil.tr2("Schedule of the report")));
             $panel.append($item);
@@ -407,7 +407,7 @@ var SWISchedule;
             var $name = $("<a href='#'>").addClass("webschedule-link").text(s.name).attr("title", s.recurrence + (s.enabled ? "" : " - " + SWIUtil.tr2("Disabled")));
             if (!s.enabled)
                 $name.addClass("text-muted");
-            $name.on("click", function (e) { e.preventDefault(); Edit(path, s.guid); });
+            $name.on("click", function (e) { e.preventDefault(); Edit(path, s.guid, onChanged); });
             $item.append($name);
             $item.append($("<span>").addClass("output-type-badge output-type-schedule").html(SWIUtil.tr("Schedule")));
             var $execute = $("<button type='button' class='btn btn-secondary btn-table'>").attr("title", SWIUtil.tr2("Execute now")).append($("<span class='fa-solid fa-play'></span>"));
@@ -420,12 +420,12 @@ var SWISchedule;
         });
         var $new = $("<div>").addClass("output-item");
         //The label can be set by the Schedule Check Script of the server (e.g. 'Create an alert...')
-        var $link = $("<a href='#'>").addClass("webschedule-link").append($("<i class='fa-solid fa-clock me-1'></i>")).append(data.schedulelabel ? $("<span>").text(data.schedulelabel) : SWIUtil.tr("Schedule..."));
-        $link.on("click", function (e) { e.preventDefault(); Edit(path, ""); });
+        var $link = $("<a href='#'>").addClass("webschedule-link").append($("<i class='fa-solid fa-clock me-1'></i>")).append(data.schedulelabel ? $("<span>").text(data.schedulelabel) : SWIUtil.tr("New schedule..."));
+        $link.on("click", function (e) { e.preventDefault(); Edit(path, "", onChanged); });
         $new.append($link);
         $panel.append($new);
     }
-    SWISchedule.AddToOutputPanel = AddToOutputPanel;
+    SWISchedule.FillPanel = FillPanel;
     /** Shows the 'My schedules' button if the user can schedule reports or has schedules */
     function Init(profile) {
         SWIUtil.ShowHideControl($("#webschedules-nav-item"), profile.webschedules);

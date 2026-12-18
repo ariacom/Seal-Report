@@ -380,6 +380,11 @@ namespace Seal.Model
         public bool isscheduled;
 
         /// <summary>
+        /// True if the schedules button is shown: the user can create a web schedule for the report, or edit the schedules defined in the report
+        /// </summary>
+        public bool showschedules;
+
+        /// <summary>
         /// Right applied on the file/report:
         /// 0: No right
         /// 1: Execute reports / View files

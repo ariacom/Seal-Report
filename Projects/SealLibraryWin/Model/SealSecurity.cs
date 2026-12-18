@@ -1059,15 +1059,6 @@ namespace Seal.Model
         public List<string> CheckConsistency()
         {
             var result = new List<string>();
-            var repository = Repository ?? Repository.Instance;
-            if (ProviderName == "No Security" && !UseCustomScript)
-            {
-                //No user name: SecurityUser.CanUseWebSchedules and the MCP access tokens require the login name of the user
-                var features = new List<string>();
-                if (repository.AIConfiguration.McpServerEnabled) features.Add("the MCP access tokens");
-                if (repository.UseSealScheduler) features.Add("the web schedules");
-                if (features.Count > 0) result.Add($"The provider 'No Security' authenticates the users without user name: {string.Join(" and ", features)} are not available.");
-            }
             foreach (var group in Groups) result.AddRange(CheckGroupConsistency(group));
             return result;
         }

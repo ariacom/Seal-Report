@@ -212,6 +212,9 @@ a {
     color: #6c757d;
     font-size: 0.85em;
 }
+.report-name-cell .report-schedule-icon.report-schedule {
+    cursor: pointer;
+}
 /* Shortcut (.srln) indicator and broken-target state (shown to the right of the report name) */
 .report-shortcut-icon {
     flex: 0 0 auto;

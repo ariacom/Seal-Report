@@ -453,6 +453,51 @@ namespace Test
         }
 
         [TestMethod]
+        public void NoSecurityProvider()
+        {
+            //Provider 'No Security': fixed login name 'Default' for the web schedules, personal folder '_' of the previous versions
+            var security = _repository.Security;
+            var providerName = security.ProviderName;
+            var useCustomScript = security.UseCustomScript;
+            var allowGuest = security.AllowGuest;
+            try
+            {
+                security.ProviderName = "No Security";
+                security.UseCustomScript = false;
+                security.AllowGuest = false;
+
+                //Web login without name
+                var user = new SecurityUser(security);
+                user.Authenticate();
+                Assert.IsTrue(user.IsAuthenticated, user.Error);
+                Assert.AreEqual("Default", user.WebUserName);
+                Assert.AreEqual("Default", user.Name);
+                Assert.IsTrue(user.CanUseWebSchedules);
+                Assert.AreEqual("_", Path.GetFileName(_repository.GetPersonalFolder(user)));
+                Assert.AreEqual(_repository.TranslateWeb("Personal"), _repository.GetPersonalFolderName(user));
+
+                //Owner of a web schedule authenticated by the scheduler: same name and same personal folder
+                var owner = new SecurityUser(security) { WebUserName = user.WebUserName, ForSchedule = true };
+                owner.Authenticate();
+                Assert.IsTrue(owner.IsAuthenticated, owner.Error);
+                Assert.AreEqual(_repository.GetWebSchedulesFolder(user), _repository.GetWebSchedulesFolder(owner));
+
+                //Guests keep their own name and have no web schedule
+                security.AllowGuest = true;
+                var guest = new SecurityUser(security);
+                guest.Authenticate();
+                Assert.IsTrue(guest.IsGuest);
+                Assert.IsFalse(guest.CanUseWebSchedules);
+            }
+            finally
+            {
+                security.ProviderName = providerName;
+                security.UseCustomScript = useCustomScript;
+                security.AllowGuest = allowGuest;
+            }
+        }
+
+        [TestMethod]
         public void SystemFoldersAreHidden()
         {
             var user = getOwner();

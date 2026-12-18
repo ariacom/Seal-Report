@@ -1126,6 +1126,8 @@ namespace SealWebServer.Controllers
                         //Lightweight scan of the report file to flag Task reports and scheduled reports in the listing
                         (file.istask, file.isscheduled) = Report.GetListingFlags(file.targetpath != null ? getFullPath(file.targetpath) : newPath);
                         if (webScheduledPaths.Contains(file.targetpath ?? file.path)) file.isscheduled = true;
+                        //Same rules as SWIGetReportDetail: right 'Edit schedules' to create a web schedule, right 'Edit' for the schedules defined in the report (the right of a shortcut is the most restrictive of both folders)
+                        file.showschedules = !file.broken && ((WebUser.CanUseWebSchedules && (FolderRight)file.right >= FolderRight.Schedule) || (file.isscheduled && canEditReportSchedules(folder, file.right)));
                     }
                     file.isfavorite = WebUser.Profile.Favorites.Exists(i => i.Path == (file.targetpath ?? file.path));
                     files.Add(file);
@@ -1259,6 +1261,7 @@ namespace SealWebServer.Controllers
                     broken = file.broken,
                     istask = file.istask,
                     isscheduled = file.isscheduled,
+                    showschedules = file.showschedules,
                     right = file.right,
                     reportdownload = file.reportdownload
                 });

@@ -335,7 +335,7 @@ sudo install -m 600 -o seal -g seal seal-secrets.key seal-secrets.crt /etc/seal/
                                         <b>OpenID</b> shows the use of the OpenID authentication.
                                     </li>
                                     <li>
-                                        <b>No Security</b> just adds a security group to the user.
+                                        <b>No Security</b> just adds a security group to the user, with the fixed login name <i>Default</i>.
                                     </li>
                                 </ul>
                             </div>
@@ -406,7 +406,7 @@ sudo install -m 600 -o seal -g seal seal-secrets.key seal-secrets.crt /etc/seal/
                                     <li><b>LDAP Authentication</b>: the user is searched with the <i>Service account</i> parameters (user name and password, or the account of the server if empty, search base and user filter).</li>
                                     <li><b>Database Authentication</b>: the user is checked by the <code>Service user query</code> executed with the <code>Service connection string</code>.</li>
                                     <li><b>JWT</b>, <b>OpenID</b> and <b>Claims Principal</b>: the token or the claims are not available, the user is loaded from the logins of the security (<code>user.LoginAuthentication()</code>); change the script to load him from another source (<eg>e.g. a database</eg>).</li>
-                                    <li><b>No Security</b>: the users have no name, the MCP access tokens and the web schedules are not available.</li>
+                                    <li><b>No Security</b>: the users have the fixed name <i>Default</i> (<code>user.Name</code> and <code>user.WebUserName</code>), so the web schedules and the MCP access tokens are available; their personal folder is <code>_</code>, as in the previous versions.</li>
                                 </ul>
                                 The providers are templates: the script of a security already configured is kept in the security file and must be adapted if needed.
                                 For a single sign-on, the script must also set <code>user.WebUserName</code> with a stable identifier (<eg>e.g. the claim 'preferred_username' or 'email'</eg>): the MCP authorizations, the access tokens and the web schedules are bound to this name.
@@ -441,7 +441,6 @@ sudo install -m 600 -o seal -g seal seal-secrets.key seal-secrets.crt /etc/seal/
                                 <li>an <b>AI Agent</b> assigned whose tools will be refused: an agent editing the Data Sources (<eg>e.g. Data Source Manager</eg>) without the right <b>Read and write</b> on the repository folder <code>\Sources</code> or without the <b>Metadata and SQL</b> level, an agent writing reports (<eg>e.g. Schedule &amp; Output</eg>) without a report folder having the right <b>Edit</b> or a personal folder for reports, a skill creating reports from SQL with the <b>Metadata only</b> level. Only the agents dedicated to the task are checked: an optional skill of an agent (<eg>e.g. 'manage-data-source' for the Report Designer</eg>) is simply refused without the right;</li>
                                 <li>an agent, a data source or an output device that does not exist;</li>
                                 <li>a sensitive repository folder published (<code>\Security</code>, <code>\Settings</code>, <code>\SpecialFolders</code> which contains the personal folders of all the users, or the root), or a repository folder in the Reports folder (ignored);</li>
-                                <li>the provider <b>No Security</b> with the MCP server or the Seal Report Scheduler: the users have no user name, so the MCP access tokens and the web schedules are not available;</li>
                                 <li>a sub-report folder that does not exist in the <code>\SubReports</code> folder, or the root of the sub-reports declared (all the sub-reports are then protected).</li>
                             </ul>
                             <p>

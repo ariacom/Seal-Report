@@ -9,13 +9,20 @@
 	//user.WebPassword -&gt; password from the login screen
 
 	user.Name = user.WebUserName; //Display name
-	if (string.IsNullOrEmpty(user.WebUserName)) {
+	//'Default': owner of the web schedules created without login, authenticated again by the scheduler
+	if (string.IsNullOrEmpty(user.WebUserName) || user.WebUserName == "Default") {
 		//Login without user name: group Guest if the access without account is allowed (user.IsGuest is already true), otherwise the default group
 		if (user.IsGuest) {
 			user.Name = "Guest";
 			user.AddSecurityGroup("Guest");
 		}
-		else user.AddDefaultSecurityGroup();
+		else {
+			//Fixed name 'Default' as the provider No Security: the web schedules require the login name of the user
+			user.Name = "Default";
+			user.WebUserName = "Default";
+			user.PersonalFolderName = "_";
+			user.AddDefaultSecurityGroup();
+		}
 	}
 	else if (user.WebUserName == "nogroup" &amp;&amp; user.WebPassword == "nogroup")
 	{
@@ -41,7 +48,7 @@
   <TrustedBrowserSecret />
   <EnableResetPassword>true</EnableResetPassword>
   <EnableChangePassword>true</EnableChangePassword>
-  <AllowGuest>true</AllowGuest>
+  <AllowGuest>false</AllowGuest>
   <AccountLinkSecret />
   <Groups>
     <SecurityGroup>

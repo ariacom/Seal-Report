@@ -1658,7 +1658,10 @@ namespace Seal.Model
         /// </summary>
         public string GetPersonalFolderName(SecurityUser user)
         {
-            return TranslateWeb("Personal") + string.Format(" ({0})", user.GetPersonalFolderName()); ;
+            var name = user.GetPersonalFolderName();
+            //No name (e.g. provider 'No Security'): 'Personal' alone
+            if (string.IsNullOrEmpty(name) || name == "_") return TranslateWeb("Personal");
+            return TranslateWeb("Personal") + string.Format(" ({0})", name);
         }
 
         string _notificationDeviceMissingGUID = null;

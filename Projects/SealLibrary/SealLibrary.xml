@@ -21551,6 +21551,11 @@
             True if the report defines at least one schedule
             </summary>
         </member>
+        <member name="F:Seal.Model.SWIFile.showschedules">
+            <summary>
+            True if the schedules button is shown: the user can create a web schedule for the report, or edit the schedules defined in the report
+            </summary>
+        </member>
         <member name="F:Seal.Model.SWIFile.right">
             <summary>
             Right applied on the file/report:
