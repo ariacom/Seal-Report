@@ -131,7 +131,7 @@
         <ReportElement>
           <GUID>82fbd491-f4f0-43de-a769-655f420473a8</GUID>
           <Name>sr_audit.event_type</Name>
-          <DisplayName>Errors</DisplayName>
+          <DisplayName>Report execution errors</DisplayName>
           <NumericStandardFormat>Numeric0</NumericStandardFormat>
           <Format>N0</Format>
           <PivotPosition>Data</PivotPosition>
@@ -140,7 +140,22 @@
           <ChartJSSerie>Bar</ChartJSSerie>
           <SerieSortType>AxisLabel</SerieSortType>
           <MetaColumnGUID>b6ee0220-283e-4a81-9b7a-9b96438f2e79</MetaColumnGUID>
-          <SQL>SUM(CASE WHEN sr_audit.event_type IN ('EventError','ReportExecutionError') THEN 1 ELSE 0 END)</SQL>
+          <SQL>SUM(CASE WHEN sr_audit.event_type = 'ReportExecutionError' THEN 1 ELSE 0 END)</SQL>
+          <SetNullToZero>true</SetNullToZero>
+        </ReportElement>
+        <ReportElement>
+          <GUID>34350130-5fc2-4cad-b45a-6d983afe11fc</GUID>
+          <Name>sr_audit.event_type</Name>
+          <DisplayName>System errors</DisplayName>
+          <NumericStandardFormat>Numeric0</NumericStandardFormat>
+          <Format>N0</Format>
+          <PivotPosition>Data</PivotPosition>
+          <SortOrder>Not sorted</SortOrder>
+          <AggregateFunction>Count</AggregateFunction>
+          <ChartJSSerie>Bar</ChartJSSerie>
+          <SerieSortType>AxisLabel</SerieSortType>
+          <MetaColumnGUID>b6ee0220-283e-4a81-9b7a-9b96438f2e79</MetaColumnGUID>
+          <SQL>SUM(CASE WHEN sr_audit.event_type = 'EventError' THEN 1 ELSE 0 END)</SQL>
           <SetNullToZero>true</SetNullToZero>
         </ReportElement>
       </Elements>
@@ -1172,7 +1187,7 @@ AND [0416b8e2-b450-4cda-bdbe-af8d75c85032]</Restriction>
                       <Parameters>
                         <Parameter>
                           <Name>kpi_button_css</Name>
-                          <Value>margin-top:5px;cursor:default;width:320px</Value>
+                          <Value>margin-top:5px;cursor:default;width:220px</Value>
                         </Parameter>
                         <Parameter>
                           <Name>kpi_trend_index</Name>
@@ -1220,6 +1235,10 @@ fa-solid fa-xmark</Value>
                         <Parameter>
                           <Name>chartjs_unit</Name>
                           <Value>day</Value>
+                        </Parameter>
+                        <Parameter>
+                          <Name>chartjs_colors</Name>
+                          <Value>['#d9534f','#8b1a1a']</Value>
                         </Parameter>
                       </Parameters>
                       <SortOrder>2</SortOrder>
