@@ -353,7 +353,7 @@ AND [cc37c826-cadc-42ef-b305-f6abb3e52d73]</Restriction>
         </ReportElement>
         <ReportElement>
           <GUID>d8c00bdb-0256-4b1e-b6f2-1af54ab70573</GUID>
-          <Name>DATETIME2FROMPARTS(year(Orders.OrderDate),month(Orders.OrderDate),1,0,0,0,0,0)</Name>
+          <Name>strftime('%Y-%m-01 00:00:00',Orders.OrderDate)</Name>
           <DisplayName />
           <Format>MM/yyyy</Format>
           <PivotPosition>Row</PivotPosition>
@@ -391,7 +391,7 @@ AND [90f43fa4-5b67-4757-ad7a-670ae3ad10b0]</Restriction>
         </ReportRestriction>
         <ReportRestriction>
           <GUID>90f43fa4-5b67-4757-ad7a-670ae3ad10b0</GUID>
-          <Name>DATETIME2FROMPARTS(year(Orders.OrderDate),1,1,0,0,0,0,0)</Name>
+          <Name>strftime('%Y-01-01 00:00:00',Orders.OrderDate)</Name>
           <DisplayName />
           <DisplayOrder>2</DisplayOrder>
           <Format>yyyy</Format>
@@ -412,7 +412,7 @@ AND [90f43fa4-5b67-4757-ad7a-670ae3ad10b0]</Restriction>
       <Elements>
         <ReportElement>
           <GUID>998b5fb9-d89e-4a2a-af76-043e1617a7c5</GUID>
-          <Name>DATETIME2FROMPARTS(year(Orders.OrderDate),month(Orders.OrderDate),1,0,0,0,0,0)</Name>
+          <Name>strftime('%Y-%m-01 00:00:00',Orders.OrderDate)</Name>
           <DisplayName />
           <Format>MM/yyyy</Format>
           <PivotPosition>Row</PivotPosition>
@@ -462,7 +462,7 @@ AND [4bda1ae5-3940-4068-b53c-21547c6d76ca]</Restriction>
         </ReportRestriction>
         <ReportRestriction>
           <GUID>4bda1ae5-3940-4068-b53c-21547c6d76ca</GUID>
-          <Name>DATETIME2FROMPARTS(year(Orders.OrderDate),1,1,0,0,0,0,0)</Name>
+          <Name>strftime('%Y-01-01 00:00:00',Orders.OrderDate)</Name>
           <DisplayName />
           <DisplayOrder>2</DisplayOrder>
           <Format>yyyy</Format>
@@ -483,7 +483,7 @@ AND [4bda1ae5-3940-4068-b53c-21547c6d76ca]</Restriction>
       <Elements>
         <ReportElement>
           <GUID>398f7845-eb19-42aa-a6ea-23da97a02ff4</GUID>
-          <Name>DATETIME2FROMPARTS(year(Orders.OrderDate),month(Orders.OrderDate),1,0,0,0,0,0)</Name>
+          <Name>strftime('%Y-%m-01 00:00:00',Orders.OrderDate)</Name>
           <DisplayName />
           <Format>MM/yyyy</Format>
           <PivotPosition>Row</PivotPosition>
@@ -530,7 +530,7 @@ AND [824130ca-77eb-4073-98a0-db66c732fc9d]</Restriction>
         </ReportRestriction>
         <ReportRestriction>
           <GUID>824130ca-77eb-4073-98a0-db66c732fc9d</GUID>
-          <Name>DATETIME2FROMPARTS(year(Orders.OrderDate),1,1,0,0,0,0,0)</Name>
+          <Name>strftime('%Y-01-01 00:00:00',Orders.OrderDate)</Name>
           <DisplayName />
           <DisplayOrder>2</DisplayOrder>
           <Format>yyyy</Format>
@@ -821,7 +821,7 @@ AND [724569a8-2afc-4e14-9040-23422f0610d1]</Restriction>
         </ReportElement>
         <ReportElement>
           <GUID>2e0de4f8-3eec-441b-8bff-16ec2a041ab7</GUID>
-          <Name>DATETIME2FROMPARTS(year(Orders.OrderDate),month(Orders.OrderDate),1,0,0,0,0,0)</Name>
+          <Name>strftime('%Y-%m-01 00:00:00',Orders.OrderDate)</Name>
           <DisplayName />
           <Format>MM/yyyy</Format>
           <PivotPosition>Row</PivotPosition>
@@ -859,7 +859,7 @@ AND [387eba64-d9bb-442e-90b2-5ffd90d66696]</Restriction>
         </ReportRestriction>
         <ReportRestriction>
           <GUID>387eba64-d9bb-442e-90b2-5ffd90d66696</GUID>
-          <Name>DATETIME2FROMPARTS(year(Orders.OrderDate),1,1,0,0,0,0,0)</Name>
+          <Name>strftime('%Y-01-01 00:00:00',Orders.OrderDate)</Name>
           <DisplayName />
           <DisplayOrder>2</DisplayOrder>
           <Format>yyyy</Format>

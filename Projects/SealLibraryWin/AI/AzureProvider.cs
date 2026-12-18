@@ -59,6 +59,7 @@ namespace Seal.AI
         /// </summary>
         private ChatCompletion Complete(List<ChatMessage> messages, ChatCompletionOptions options)
         {
+            var sentWithoutReasoning = NoReasoning;
             try
             {
                 return _chatClient.CompleteChat(messages, options);
@@ -71,7 +72,7 @@ namespace Seal.AI
                     options.Temperature = null;
                     return Complete(messages, options);
                 }
-                if (HandleReasoningRefused(ex.Status, body))
+                if (!sentWithoutReasoning && HandleReasoningRefused(ex.Status, body))
                     return Complete(messages, options); //sent with reasoning_effort 'none' by the ReasoningNonePolicy
                 var message = GetErrorMessage(body);
                 if (IsContentFilterRefusal(ex.Status, body)) throw new AIContentFilterException($"Azure OpenAI: HTTP {ex.Status} {message}", ex);

@@ -148,7 +148,7 @@
         const string W_1997 = " where o.OrderDate &gt;= '1997-01-01' and o.OrderDate &lt; '1998-01-01'";
 
         //Yearly totals over the 'Sales comparison per month' window (1996-1997)
-        var yearTotals = QueryPairs(northwind, $"select YEAR(o.OrderDate) k, SUM({NET}) v{JOIN}{W_TREND} group by YEAR(o.OrderDate) order by k");
+        var yearTotals = QueryPairs(northwind, $"select strftime('%Y',o.OrderDate) k, SUM({NET}) v{JOIN}{W_TREND} group by strftime('%Y',o.OrderDate) order by k");
         if (yearTotals.Count &lt; 2) throw new Exception("Not enough yearly data in Northwind to run the scenarios.");
         var highestYear = yearTotals.OrderByDescending(x =&gt; x.Item2).First().Item1;
         var firstYear = yearTotals[0];
@@ -156,17 +156,17 @@
         var grew = secondYear.Item2 &gt;= firstYear.Item2;
 
         //Strongest calendar month in each year (same monthly report)
-        var month1997 = MonthTokens(Convert.ToInt32(QueryScalar(northwind, $"select top 1 MONTH(o.OrderDate) m{JOIN}{W_1997} group by MONTH(o.OrderDate) order by SUM({NET}) desc")));
-        var month1996 = MonthTokens(Convert.ToInt32(QueryScalar(northwind, $"select top 1 MONTH(o.OrderDate) m{JOIN}{W_1996} group by MONTH(o.OrderDate) order by SUM({NET}) desc")));
+        var month1997 = MonthTokens(Convert.ToInt32(QueryScalar(northwind, $"select CAST(strftime('%m',o.OrderDate) AS INTEGER) m{JOIN}{W_1997} group by strftime('%m',o.OrderDate) order by SUM({NET}) desc limit 1")));
+        var month1996 = MonthTokens(Convert.ToInt32(QueryScalar(northwind, $"select CAST(strftime('%m',o.OrderDate) AS INTEGER) m{JOIN}{W_1996} group by strftime('%m',o.OrderDate) order by SUM({NET}) desc limit 1")));
 
         //1997 slice = the 'Overview - Sales' window
-        var topCategory = AsString(QueryScalar(northwind, $"select top 1 cat.CategoryName{JOIN} inner join Products p on od.ProductID=p.ProductID inner join Categories cat on p.CategoryID=cat.CategoryID{W_1997} group by cat.CategoryName order by SUM({NET}) desc"));
-        var topEmployee = AsString(QueryScalar(northwind, $"select top 1 e.LastName{JOIN} inner join Employees e on o.EmployeeID=e.EmployeeID{W_1997} group by e.LastName order by SUM({NET}) desc"));
-        var topCountry = AsString(QueryScalar(northwind, $"select top 1 c.Country{JOIN} inner join Customers c on o.CustomerID=c.CustomerID{W_1997} group by c.Country order by SUM({NET}) desc"));
-        var topSupplier = AsString(QueryScalar(northwind, $"select top 1 s.CompanyName{JOIN} inner join Products p on od.ProductID=p.ProductID inner join Suppliers s on p.SupplierID=s.SupplierID{W_1997} group by s.CompanyName order by SUM({NET}) desc"));
+        var topCategory = AsString(QueryScalar(northwind, $"select cat.CategoryName{JOIN} inner join Products p on od.ProductID=p.ProductID inner join Categories cat on p.CategoryID=cat.CategoryID{W_1997} group by cat.CategoryName order by SUM({NET}) desc limit 1"));
+        var topEmployee = AsString(QueryScalar(northwind, $"select e.LastName{JOIN} inner join Employees e on o.EmployeeID=e.EmployeeID{W_1997} group by e.LastName order by SUM({NET}) desc limit 1"));
+        var topCountry = AsString(QueryScalar(northwind, $"select c.Country{JOIN} inner join Customers c on o.CustomerID=c.CustomerID{W_1997} group by c.Country order by SUM({NET}) desc limit 1"));
+        var topSupplier = AsString(QueryScalar(northwind, $"select s.CompanyName{JOIN} inner join Products p on od.ProductID=p.ProductID inner join Suppliers s on p.SupplierID=s.SupplierID{W_1997} group by s.CompanyName order by SUM({NET}) desc limit 1"));
 
         //Product catalog (no date filter)
-        var topProduct = AsString(QueryScalar(northwind, "select top 1 ProductName from Products order by UnitPrice desc"));
+        var topProduct = AsString(QueryScalar(northwind, "select ProductName from Products order by UnitPrice desc limit 1"));
 
         //Each scenario: { name, business question, accepted answer token(s) }.
         //The analyst is given NO report path: it must discover the relevant report itself in 'Reports' or 'Samples'.

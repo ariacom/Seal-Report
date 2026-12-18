@@ -20,7 +20,7 @@
       <Elements>
         <ReportElement>
           <GUID>b058649d-6fe5-4d09-8645-a39de3a3b4f4</GUID>
-          <Name>DATETIME2FROMPARTS(year(Orders.OrderDate),month(Orders.OrderDate),1,0,0,0,0,0)</Name>
+          <Name>strftime('%Y-%m-01 00:00:00',Orders.OrderDate)</Name>
           <DisplayName />
           <Format>MM/yyyy</Format>
           <PivotPosition>Column</PivotPosition>
@@ -102,6 +102,24 @@
       <GUID>56595d831bad4158a557d702102d00f7</GUID>
       <Name>View</Name>
       <Views>
+        <ReportView>
+          <GUID>da7c2ea0-a52a-4494-89d5-81d6b42d5616</GUID>
+          <Name>Highlights</Name>
+          <TemplateName>Free</TemplateName>
+          <UseCustomTemplate>true</UseCustomTemplate>
+          <CustomTemplate>&lt;p&gt;
+&lt;b&gt;Highlights:&lt;/b&gt;&lt;br&gt;
+&lt;ul&gt;
+&lt;li&gt;Before the rendering, the task 'AI Cancel Output' sends the data of the model to the AI agent with a condition (parameter 'AI User prompt'): cancel the output if an employee has no amount for a month of the period.&lt;/li&gt;
+&lt;li&gt;The AI answers with its decision: if the condition is met, the output is cancelled and not generated.&lt;/li&gt;
+&lt;li&gt;The check runs only when an output is executed (here 'output (Folder Device)', from the Outputs menu or a schedule), not for a simple execution of the report.&lt;/li&gt;
+&lt;li&gt;The option 'Log requests and responses' is enabled: the request and the decision of the AI are shown in the execution messages.&lt;/li&gt;
+&lt;li&gt;An AI provider must be configured in the Server Manager (AI Agents).&lt;/li&gt;
+&lt;/ul&gt;
+&lt;/p&gt;
+</CustomTemplate>
+          <SortOrder>0</SortOrder>
+        </ReportView>
         <ReportView>
           <GUID>3559e8027dce42ada7152923dfac7f77</GUID>
           <Name>Sales by Employee</Name>

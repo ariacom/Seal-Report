@@ -1548,11 +1548,12 @@ namespace Seal.Model
 
                 if (!forEdition && result.Sources.Count > 1)
                 {
-                    //Remove sources not involved in execution
+                    //Remove sources not involved in execution: child tasks count (e.g. the tasks of a Loop), and a source named in a task parameter (e.g. 'source_name' of 'Load Table To Database') is kept
+                    var allTasks = result.AllTasks;
                     result.Sources.RemoveAll(i => !i.ForceLoad &&
                         !result.Models.Exists(j => j.SourceGUID == i.GUID || j.SourceGUID == i.MetaSourceGUID)
                         && !result.Models.Exists(j => j.LINQSubModels.Exists(k => k.SourceGUID == i.GUID || k.SourceGUID == i.MetaSourceGUID))
-                        && !result.Tasks.Exists(j => j.SourceGUID == i.GUID));
+                        && !allTasks.Exists(j => j.SourceGUID == i.GUID || j.Parameters.Exists(p => p.Value == i.Name)));
                 }
 
                 foreach (ReportSource source in result.Sources)

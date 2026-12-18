@@ -333,8 +333,8 @@ namespace Test
             //as a whole finds nothing, it was accepted only if another execution had already loaded it (refused just after a restart)
             var report = Report.LoadFromFile(Path.Combine(_repository.ReportsFolder, "Samples", "09-Enumerated List - Dynamic Display.srex"), _repository);
             var enumRE = report.Sources.SelectMany(i => i.MetaData.Enums).Single(i => i.Name == "Product Name Search On Demand");
-            enumRE.SqlDisplay = "SELECT TOP 100 ProductID, ProductName + ' (' + CAST(ProductID AS varchar(10)) + ')' FROM Products WHERE ProductName LIKE '%{EnumFilter}%' ORDER BY ProductName";
-            enumRE.SqlSelected = "SELECT ProductID, ProductName + ' (' + CAST(ProductID AS varchar(10)) + ')' FROM Products WHERE ProductID IN ({EnumSelected})";
+            enumRE.SqlDisplay = "SELECT ProductID, ProductName || ' (' || ProductID || ')' FROM Products WHERE ProductName LIKE '%{EnumFilter}%' ORDER BY ProductName LIMIT 100";
+            enumRE.SqlSelected = "SELECT ProductID, ProductName || ' (' || ProductID || ')' FROM Products WHERE ProductID IN ({EnumSelected})";
             Assert.IsTrue(enumRE.IsLoadOnDemand);
             Assert.IsFalse(enumRE.Values.Exists(i => i.Id == "1"), "the list starts empty");
 
@@ -422,8 +422,8 @@ namespace Test
         {
             var report = Report.LoadFromFile(Path.Combine(_repository.ReportsFolder, "Samples", "09-Enumerated List - Dynamic Display.srex"), _repository);
             var enumRE = report.Sources.SelectMany(i => i.MetaData.Enums).Single(i => i.Name == "Product Name Search On Demand");
-            enumRE.SqlDisplay = "SELECT TOP 100 ProductID, ProductName + ' (' + CAST(ProductID AS varchar(10)) + ')' FROM Products WHERE ProductName LIKE '%{EnumFilter}%' ORDER BY ProductName";
-            enumRE.SqlSelected = "SELECT ProductID, ProductName + ' (' + CAST(ProductID AS varchar(10)) + ')' FROM Products WHERE ProductID IN ({EnumSelected})";
+            enumRE.SqlDisplay = "SELECT ProductID, ProductName || ' (' || ProductID || ')' FROM Products WHERE ProductName LIKE '%{EnumFilter}%' ORDER BY ProductName LIMIT 100";
+            enumRE.SqlSelected = "SELECT ProductID, ProductName || ' (' || ProductID || ')' FROM Products WHERE ProductID IN ({EnumSelected})";
             return report;
         }
 
@@ -490,12 +490,12 @@ namespace Test
             //within the rows returned by the search (one row here): the search with another word of the label finds it
             var report = LoadOnDemandProductReport();
             var enumRE = report.Sources.SelectMany(i => i.MetaData.Enums).Single(i => i.Name == "Product Name Search On Demand");
-            enumRE.SqlDisplay = enumRE.SqlDisplay.Replace("SELECT TOP 100", "SELECT TOP 1");
+            enumRE.SqlDisplay = enumRE.SqlDisplay.Replace("LIMIT 100", "LIMIT 1");
             Assert.IsNull(ApplyProduct(report, "Chef Anton s Gumbo Mix"));
             CollectionAssert.AreEqual(new List<string> { "5" }, report.AllRestrictions.First(i => i.DisplayNameEl == "Product Name Search (on demand)").EnumValues);
         }
 
-        const string HomonymProductsSql = "SELECT TOP 2 ProductID, ProductName + ' (' + CAST(ProductID AS varchar(10)) + ')' FROM (SELECT ProductID, ProductName FROM Products UNION ALL SELECT ProductID + 1000, ProductName FROM Products) p WHERE ProductName LIKE '%{EnumFilter}%' ORDER BY ProductName";
+        const string HomonymProductsSql = "SELECT ProductID, ProductName || ' (' || ProductID || ')' FROM (SELECT ProductID, ProductName FROM Products UNION ALL SELECT ProductID + 1000, ProductName FROM Products) p WHERE ProductName LIKE '%{EnumFilter}%' ORDER BY ProductName LIMIT 2";
 
         [TestMethod]
         public void HomonymsFoundByTheSearchesAreAmbiguous()
@@ -526,7 +526,7 @@ namespace Test
             //'Chef Anton' and 'Anton' return the decoy 'Chef Anton's Jumbo Mix' (1 edit), 'Gumbo' returns the value asked
             var report = LoadOnDemandProductReport();
             var enumRE = report.Sources.SelectMany(i => i.MetaData.Enums).Single(i => i.Name == "Product Name Search On Demand");
-            enumRE.SqlDisplay = "SELECT TOP 1 ProductID, ProductName + ' (' + CAST(ProductID AS varchar(10)) + ')' FROM (SELECT ProductID, ProductName FROM Products UNION ALL SELECT 2000, 'Chef Anton''s Jumbo Mix') p WHERE ProductName LIKE '%{EnumFilter}%' ORDER BY ProductName DESC";
+            enumRE.SqlDisplay = "SELECT ProductID, ProductName || ' (' || ProductID || ')' FROM (SELECT ProductID, ProductName FROM Products UNION ALL SELECT 2000, 'Chef Anton''s Jumbo Mix') p WHERE ProductName LIKE '%{EnumFilter}%' ORDER BY ProductName DESC LIMIT 1";
             var result = ApplyProduct(report, "Chef Anton s Gumbo Mix");
             Assert.IsNull(result, result);
             CollectionAssert.AreEqual(new List<string> { "5" }, report.AllRestrictions.First(i => i.DisplayNameEl == "Product Name Search (on demand)").EnumValues);
@@ -538,7 +538,7 @@ namespace Test
             //'Saint Gilles': two homonyms already in the shared list, the third one not loaded yet: the error lists the 3 values
             var report = LoadOnDemandProductReport();
             var enumRE = report.Sources.SelectMany(i => i.MetaData.Enums).Single(i => i.Name == "Product Name Search On Demand");
-            enumRE.SqlDisplay = "SELECT TOP 3 ProductID, ProductName + ' (' + CAST(ProductID AS varchar(10)) + ')' FROM (SELECT ProductID, ProductName FROM Products UNION ALL SELECT ProductID + 1000, ProductName FROM Products UNION ALL SELECT ProductID + 2000, ProductName FROM Products) p WHERE ProductName LIKE '%{EnumFilter}%' ORDER BY ProductID";
+            enumRE.SqlDisplay = "SELECT ProductID, ProductName || ' (' || ProductID || ')' FROM (SELECT ProductID, ProductName FROM Products UNION ALL SELECT ProductID + 1000, ProductName FROM Products UNION ALL SELECT ProductID + 2000, ProductName FROM Products) p WHERE ProductName LIKE '%{EnumFilter}%' ORDER BY ProductID LIMIT 3";
             enumRE.AddValues(new List<MetaEV> { new MetaEV() { Id = "5", Val = "Chef Anton's Gumbo Mix (5)" }, new MetaEV() { Id = "1005", Val = "Chef Anton's Gumbo Mix (1005)" } });
             var error = ApplyProduct(report, "Chef Anton s Gumbo Mix");
             StringAssert.Contains(error, "is ambiguous");
@@ -570,7 +570,7 @@ namespace Test
             //A search with a shorter text fails: the value is not said absent from the list, the failure is told
             var report = LoadOnDemandProductReport();
             var enumRE = report.Sources.SelectMany(i => i.MetaData.Enums).Single(i => i.Name == "Product Name Search On Demand");
-            enumRE.SqlDisplay = "SELECT TOP 100 ProductID, ProductName FROM Products WHERE ProductName LIKE '%{EnumFilter}%' AND 1 = CASE WHEN '{EnumFilter}' = 'Mix' THEN 1 / 0 ELSE 1 END";
+            enumRE.SqlDisplay = "SELECT ProductID, ProductName FROM Products WHERE ProductName LIKE '%{EnumFilter}%' AND 1 = CASE WHEN '{EnumFilter}' = 'Mix' THEN abs(-9223372036854775808) ELSE 1 END LIMIT 100";
             var error = ApplyProduct(report, "Xyz Mix");
             StringAssert.Contains(error, "a search of the list failed");
             Assert.IsFalse(error.Contains("is not in the list"), error);

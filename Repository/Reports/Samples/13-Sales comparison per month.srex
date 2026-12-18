@@ -78,7 +78,7 @@
       <Elements>
         <ReportElement>
           <GUID>bef90e59-d924-4ed3-bfcb-e5c9848206a7</GUID>
-          <Name>DATETIME2FROMPARTS(year(Orders.OrderDate),1,1,0,0,0,0,0)</Name>
+          <Name>strftime('%Y-01-01 00:00:00',Orders.OrderDate)</Name>
           <DisplayName />
           <Format>yyyy</Format>
           <PivotPosition>Column</PivotPosition>
@@ -89,7 +89,7 @@
         </ReportElement>
         <ReportElement>
           <GUID>3d3e87ea-086c-402f-b9b6-eac0c8eb0a5b</GUID>
-          <Name>DATETIME2FROMPARTS(year(Orders.OrderDate),month(Orders.OrderDate),1,0,0,0,0,0)</Name>
+          <Name>strftime('%Y-%m-01 00:00:00',Orders.OrderDate)</Name>
           <Type>Numeric</Type>
           <DisplayName />
           <Format>N0</Format>
@@ -100,7 +100,7 @@
           <TotalAggregateFunction>Max</TotalAggregateFunction>
           <SerieDefinition>Axis</SerieDefinition>
           <MetaColumnGUID>057c81db-d2c0-4938-9a64-6d6d33668baa</MetaColumnGUID>
-          <SQL>month(Orders.OrderDate)</SQL>
+          <SQL>CAST(strftime('%m',Orders.OrderDate) AS INTEGER)</SQL>
           <EnumGUIDEL>b4f9e285-2cf1-4985-91c8-1e52bcfdbc5e</EnumGUIDEL>
         </ReportElement>
         <ReportElement>
@@ -147,7 +147,7 @@
       <Restrictions>
         <ReportRestriction>
           <GUID>c1ad729a-51db-43ba-a973-ed5de50d5e57</GUID>
-          <Name>DATETIME2FROMPARTS(year(Orders.OrderDate),1,1,0,0,0,0,0)</Name>
+          <Name>strftime('%Y-01-01 00:00:00',Orders.OrderDate)</Name>
           <DisplayName />
           <Format>yyyy</Format>
           <PivotPosition>Row</PivotPosition>

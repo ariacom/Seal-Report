@@ -43,6 +43,7 @@ TestFiles/
 
 #specific for Seal Report
 Repository/Databases/Audit.sqlite
+Repository/Databases/Samples.sqlite
 work/
 Repository/Sources/_*.scfx
 Repository/Sources/_*.xml

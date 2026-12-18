@@ -6,10 +6,10 @@
   <Sources>
     <ReportSource>
       <GUID>fa1f9673-27d7-43fb-89d8-ab42003477bb</GUID>
-      <Name>Northwind (Repository)</Name>
-      <ConnectionGUID>442f6511-a22b-47ec-a33e-e1c7344adb68</ConnectionGUID>
+      <Name>Samples SQLite (Repository)</Name>
+      <ConnectionGUID>4b8e1f27-c3d9-4a52-8e6f-0d9a2c7b5e14</ConnectionGUID>
       <MetaData />
-      <MetaSourceGUID>52833575-11ae-4b7d-8b5e-0f9b29d1267a</MetaSourceGUID>
+      <MetaSourceGUID>e3a7c2d4-5b16-4f89-9c0a-71d2b8e4f6a3</MetaSourceGUID>
     </ReportSource>
   </Sources>
   <Models>
@@ -60,7 +60,7 @@
         </Parameter>
         <Parameter>
           <Name>thread</Name>
-          <Value>0</Value>
+          <Value>1</Value>
         </Parameter>
       </Parameters>
       <SourceGUID>fa1f9673-27d7-43fb-89d8-ab42003477bb</SourceGUID>

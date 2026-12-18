@@ -120,7 +120,7 @@ FROM [Mined Customers]
             <Name>Customers - MDX AdventureWorks Sales</Name>
             <LeftTableGUID>b7b15abd-c099-42f9-a31d-88ce660ed1de</LeftTableGUID>
             <RightTableGUID>94ab2572-c021-4b59-baea-6d223d44ecbb</RightTableGUID>
-            <Clause>new {x1=Helper.ToString(Northwind["Customers.Country"]), x2=((DateTime)Northwind["DATETIME2FROMPARTS(year(Orders.OrderDate),1,1,0,0,0,0,0)"]).Year+14}
+            <Clause>new {x1=Helper.ToString(Northwind["Customers.Country"]), x2=((DateTime)Northwind["strftime('%Y-01-01 00:00:00',Orders.OrderDate)"]).Year+14}
 equals 
 new {x1=Helper.ToString(MDXAdventureWorksSales["Customer.CustomerGeography.Country.MEMBER_CAPTION"]), x2=Int32.Parse(MDXAdventureWorksSales["Date.Calendar.CalendarYear.MEMBER_CAPTION"].ToString().Replace("CY ","")) }
 </Clause>
@@ -151,7 +151,7 @@ new {x1=Helper.ToString(MDXAdventureWorksSales["Customer.CustomerGeography.Count
             </ReportElement>
             <ReportElement>
               <GUID>283f9d73-ba2b-4e14-8c0a-160c5e6d5d08</GUID>
-              <Name>DATETIME2FROMPARTS(year(Orders.OrderDate),1,1,0,0,0,0,0)</Name>
+              <Name>strftime('%Y-01-01 00:00:00',Orders.OrderDate)</Name>
               <PivotPosition>Row</PivotPosition>
               <SortOrder />
               <AggregateFunction>Max</AggregateFunction>
@@ -214,7 +214,7 @@ OR [112390c6-5573-42f2-adf5-7798794db3ab]</Restriction>
         </ReportElement>
         <ReportElement>
           <GUID>c45bd2b4-a2c7-40ad-b1f0-1757622bf43c</GUID>
-          <Name>DATETIME2FROMPARTS(year(Orders.OrderDate),1,1,0,0,0,0,0)</Name>
+          <Name>strftime('%Y-01-01 00:00:00',Orders.OrderDate)</Name>
           <DisplayName />
           <Format>yyyy</Format>
           <PivotPosition>Row</PivotPosition>

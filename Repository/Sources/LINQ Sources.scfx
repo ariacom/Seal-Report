@@ -505,7 +505,7 @@
         <Name>Customers - ExcelEmployeeObjective</Name>
         <LeftTableGUID>b7b15abd-c099-42f9-a31d-88ce660ed1de</LeftTableGUID>
         <RightTableGUID>5c86dc5c-f386-422a-accb-4cdb7a9ec562</RightTableGUID>
-        <Clause>new {x1=Helper.ToString(Northwind["Employees.LastName"]), x2=((DateTime)Northwind["DATETIME2FROMPARTS(year(Orders.OrderDate),1,1,0,0,0,0,0)"]).Year}
+        <Clause>new {x1=Helper.ToString(Northwind["Employees.LastName"]), x2=((DateTime)Northwind["strftime('%Y-01-01 00:00:00',Orders.OrderDate)"]).Year}
 equals 
 new {x1=Helper.ToString(ExcelEmployeeObjective["employee"]), x2=Int32.Parse(ExcelEmployeeObjective["year"].ToString()) }</Clause>
         <IsBiDirectional>false</IsBiDirectional>

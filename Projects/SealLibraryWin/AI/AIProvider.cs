@@ -105,7 +105,7 @@ namespace Seal.AI
         /// </summary>
         protected bool HandleTemperatureRefused(int status, string errorBody)
         {
-            if (status != 400 || !SendTemperature || string.IsNullOrEmpty(errorBody)) return false;
+            if (status != 400 || string.IsNullOrEmpty(errorBody)) return false; //the caller checks that the request had a temperature: requests in parallel (e.g. AI tasks) may all be refused before the first one sets the flag
             if (!errorBody.Contains("\"temperature\"") && !errorBody.Contains("'temperature'")) return false;
             _noTemperatureModels[_endpoint + "|" + _model] = true;
             return true;
@@ -128,7 +128,7 @@ namespace Seal.AI
         /// </summary>
         protected bool HandleReasoningRefused(int status, string errorBody)
         {
-            if (status != 400 || NoReasoning || string.IsNullOrEmpty(errorBody)) return false;
+            if (status != 400 || string.IsNullOrEmpty(errorBody)) return false; //the caller checks that the request was sent with the default reasoning: requests in parallel (e.g. AI tasks) may all be refused before the first one sets the flag
             if (!errorBody.Contains("reasoning_effort") || !errorBody.Contains("'none'")) return false;
             _noReasoningModels[_endpoint + "|" + _model] = true;
             return true;

@@ -31,7 +31,7 @@
           <Elements>
             <ReportElement>
               <GUID>a3c6a336-d9cc-4575-826e-ec89276edc0d</GUID>
-              <Name>DATETIME2FROMPARTS(year(Orders.OrderDate),1,1,0,0,0,0,0)</Name>
+              <Name>strftime('%Y-01-01 00:00:00',Orders.OrderDate)</Name>
               <PivotPosition>Page</PivotPosition>
               <SortOrder />
               <AggregateFunction>Max</AggregateFunction>
@@ -72,7 +72,7 @@
       <Elements>
         <ReportElement>
           <GUID>73f85a4e-bf92-4552-9aa9-6577f0785eb0</GUID>
-          <Name>DATETIME2FROMPARTS(year(Orders.OrderDate),1,1,0,0,0,0,0)</Name>
+          <Name>strftime('%Y-01-01 00:00:00',Orders.OrderDate)</Name>
           <DisplayName />
           <Format>yyyy</Format>
           <PivotPosition>Page</PivotPosition>

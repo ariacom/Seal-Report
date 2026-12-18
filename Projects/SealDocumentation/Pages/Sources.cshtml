@@ -66,6 +66,10 @@
                                             Use the <b>Server Manager</b> to create and edit your <strong>Data Sources</strong>.<br>
                                             A <strong>Repository Data Source</strong> is stored in the <i>/Sources</i> Repository sub-folder in a XML file (*.scfx).
                                         </p>
+                                        <p>
+                                            The samples use the <b>Northwind</b> database delivered with Seal Report as a SQLite file (<i>/Databases/Northwind.sqlite</i>, opened read-only by the <b>Northwind</b> Data Source): they work without any database server or network access.
+                                            The ETL samples load their tables in <i>/Databases/Samples.sqlite</i> (<b>Samples SQLite</b> Data Source), created at the first load.
+                                        </p>
                                     </div>
                                     <div class="bs-callout bs-callout-danger">
                                         You can also define and store a <strong>Data Source</strong> in a report with the same functionalities, however it is a good practice to use <strong>Repository Data Sources</strong> to ease the maintenance and share your configurations
@@ -416,9 +420,10 @@
                                 <h4>Search a product by its name</h4>
                                 <code>SQL Select Statement for prompted restriction</code>:
                                 <pre><code class="language-sql">
-                                SELECT TOP 100 ProductID, ProductName FROM Products
+                                SELECT ProductID, ProductName FROM Products
                                 WHERE ProductName LIKE '%{EnumFilter}%'
                                 ORDER BY ProductName
+                                LIMIT 100
                                 </code></pre>
                                 <code>SQL Select Statement for selected values</code>:
                                 <pre><code class="language-sql">
@@ -499,7 +504,7 @@
                             <div class="bs-callout bs-callout-demo">
                                 <h4>Join Script Sample</h4>
                                 Example of a <code>Join clause</code> between <b>Northwind</b> tables and an <b>Excel Sheet</b> table.
-                                <pre><code class="language-csharp">new {x1=Helper.ToString(Northwind["Employees.LastName"]), x2=((DateTime)Northwind["DATETIME2FROMPARTS(year(Orders.OrderDate),1,1,0,0,0,0,0)"]).Year}
+                                <pre><code class="language-csharp">new {x1=Helper.ToString(Northwind["Employees.LastName"]), x2=((DateTime)Northwind["strftime('%Y-01-01 00:00:00',Orders.OrderDate)"]).Year}
 equals 
 new {x1=Helper.ToString(ExcelEmployeeObjective["employee"]), x2=Int32.Parse(ExcelEmployeeObjective["year"].ToString()) }
                     </code></pre>

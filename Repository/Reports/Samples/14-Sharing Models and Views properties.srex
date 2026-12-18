@@ -25,7 +25,7 @@
       <Elements>
         <ReportElement>
           <GUID>3febd256-7362-4e36-83e6-b5a06609ce14</GUID>
-          <Name>DATETIME2FROMPARTS(year(Orders.OrderDate),1,1,0,0,0,0,0)</Name>
+          <Name>strftime('%Y-01-01 00:00:00',Orders.OrderDate)</Name>
           <DisplayName />
           <Format>yyyy</Format>
           <PivotPosition>Column</PivotPosition>

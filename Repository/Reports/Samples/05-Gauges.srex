@@ -30,7 +30,7 @@
       <Restrictions>
         <ReportRestriction>
           <GUID>75406e49-9052-49ff-9dba-c251e5602d46</GUID>
-          <Name>DATETIME2FROMPARTS(year(Orders.OrderDate),month(Orders.OrderDate),1,0,0,0,0,0)</Name>
+          <Name>strftime('%Y-%m-01 00:00:00',Orders.OrderDate)</Name>
           <DisplayName />
           <Format>MM/yyyy</Format>
           <PivotPosition>Row</PivotPosition>
@@ -101,7 +101,7 @@
       <Restrictions>
         <ReportRestriction>
           <GUID>d093bb85-0f8e-4861-9bd0-ac641e9541b1</GUID>
-          <Name>DATETIME2FROMPARTS(year(Orders.OrderDate),month(Orders.OrderDate),1,0,0,0,0,0)</Name>
+          <Name>strftime('%Y-%m-01 00:00:00',Orders.OrderDate)</Name>
           <DisplayName />
           <Format>MM/yyyy</Format>
           <PivotPosition>Row</PivotPosition>

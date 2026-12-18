@@ -32,7 +32,11 @@ Follow these steps in order — do not skip the exploration steps.
 - **MySQL** → `` `backtick` `` quoting, `LIMIT N`, `NOW()`
 - **PostgreSQL** → `"double quote"` quoting, `LIMIT N`, `NOW()`
 - **Oracle** → `"double quote"` quoting, `ROWNUM`, `SYSDATE`
-- **SQLite** → no quoting needed, `LIMIT N`, `datetime('now')`
+- **SQLite** → `"double quote"` quoting for names with spaces (e.g. `"Order Details"`), `LIMIT N`, `datetime('now')`,
+  `||` to concatenate (never `+`). Dates are stored as text `yyyy-MM-dd HH:mm:ss`: no `YEAR()`, `MONTH()`,
+  `DATEPART()` or `DATEADD()`; use `strftime('%Y', col)`, `strftime('%m', col)`, `date(col, 'start of month')`,
+  `date(col, '+1 month')`, and compare with text literals (`col >= '1997-01-01'`). Cast a year or month to a number
+  with `CAST(strftime('%Y', col) AS INTEGER)`.
 
 ### Hard rules for the report SQL
 - **Never put `ORDER BY` in the SQL source** — Seal Report sorts at the view

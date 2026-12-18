@@ -1,0 +1,18 @@
+<?xml version="1.0"?>
+<MetaSource xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+  <GUID>e3a7c2d4-5b16-4f89-9c0a-71d2b8e4f6a3</GUID>
+  <Name>Samples SQLite</Name>
+  <Connections>
+    <MetaConnection>
+      <GUID>4b8e1f27-c3d9-4a52-8e6f-0d9a2c7b5e14</GUID>
+      <Name>Samples SQLite</Name>
+      <Description>Writable SQLite database (Databases/Samples.sqlite, created on first use) where the ETL samples load their tables.</Description>
+      <DatabaseType>SQLite</DatabaseType>
+      <ConnectionType>SQLite</ConnectionType>
+      <SQLiteConnectionString>Data Source=%SEALREPOSITORY%/Databases/Samples.sqlite;</SQLiteConnectionString>
+    </MetaConnection>
+  </Connections>
+  <Description>Target database of the ETL samples (06-ETL Tasks): tables loaded from Excel, CSV and XML files.</Description>
+  <ConnectionGUID>4b8e1f27-c3d9-4a52-8e6f-0d9a2c7b5e14</ConnectionGUID>
+  <MetaData />
+</MetaSource>

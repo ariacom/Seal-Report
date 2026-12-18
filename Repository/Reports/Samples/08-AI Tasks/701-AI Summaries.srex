@@ -48,7 +48,7 @@
       <Elements>
         <ReportElement>
           <GUID>b058649d-6fe5-4d09-8645-a39de3a3b4f4</GUID>
-          <Name>DATETIME2FROMPARTS(year(Orders.OrderDate),month(Orders.OrderDate),1,0,0,0,0,0)</Name>
+          <Name>strftime('%Y-%m-01 00:00:00',Orders.OrderDate)</Name>
           <DisplayName />
           <Format>MM/yyyy</Format>
           <PivotPosition>Column</PivotPosition>
@@ -176,7 +176,7 @@
       <Elements>
         <ReportElement>
           <GUID>703641ea-bc22-4f85-9e4e-9aca6d39cce0</GUID>
-          <Name>DATETIME2FROMPARTS(year(Orders.OrderDate),month(Orders.OrderDate),1,0,0,0,0,0)</Name>
+          <Name>strftime('%Y-%m-01 00:00:00',Orders.OrderDate)</Name>
           <DisplayName>Month</DisplayName>
           <Format>MM/yyyy</Format>
           <PivotPosition>Row</PivotPosition>
@@ -315,6 +315,23 @@
       <GUID>cb516a3d-ae74-4326-94ec-dde0a47aea78</GUID>
       <Name>View</Name>
       <Views>
+        <ReportView>
+          <GUID>169383d2-7573-40be-abd5-bb1953fac28d</GUID>
+          <Name>Highlights</Name>
+          <TemplateName>Free</TemplateName>
+          <UseCustomTemplate>true</UseCustomTemplate>
+          <CustomTemplate>&lt;p&gt;
+&lt;b&gt;Highlights:&lt;/b&gt;&lt;br&gt;
+&lt;ul&gt;
+&lt;li&gt;5 tasks 'AI Summary' run in parallel (task 'Parallel') before the rendering: 4 summarize one model each (parameter 'Model to summarize'), the last one summarizes the whole report.&lt;/li&gt;
+&lt;li&gt;Each task sends the result of its model (data and pre-aggregated totals) to the AI agent and gets back a short HTML summary (parameter 'Number of words': 50).&lt;/li&gt;
+&lt;li&gt;The summaries are displayed by the 'AI Summary' views, above the tables and charts of each tab.&lt;/li&gt;
+&lt;li&gt;An AI provider must be configured in the Server Manager (AI Agents).&lt;/li&gt;
+&lt;/ul&gt;
+&lt;/p&gt;
+</CustomTemplate>
+          <SortOrder>0</SortOrder>
+        </ReportView>
         <ReportView>
           <GUID>a57efa8f-714a-45cf-b613-4d7d6f6fe0cb</GUID>
           <Name>Tab Control</Name>

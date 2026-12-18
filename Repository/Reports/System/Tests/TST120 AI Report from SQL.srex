@@ -176,7 +176,7 @@
         //Ground truth computed directly from Northwind (NO AI): top customer by net sales in 1997.
         var northwind = repository.Sources.FirstOrDefault(s =&gt; s.Name == "Northwind");
         if (northwind == null) throw new Exception("Northwind data source not found in the repository.");
-        var expectedTop = AsString(QueryScalar(northwind, "select top 1 c.CompanyName from Orders o inner join [Order Details] od on o.OrderID=od.OrderID inner join Customers c on o.CustomerID=c.CustomerID where o.OrderDate &gt;= '1997-01-01' and o.OrderDate &lt; '1998-01-01' group by c.CompanyName order by SUM((1-od.Discount)*od.Quantity*od.UnitPrice) desc"));
+        var expectedTop = AsString(QueryScalar(northwind, "select c.CompanyName from Orders o inner join [Order Details] od on o.OrderID=od.OrderID inner join Customers c on o.CustomerID=c.CustomerID where o.OrderDate &gt;= '1997-01-01' and o.OrderDate &lt; '1998-01-01' group by c.CompanyName order by SUM((1-od.Discount)*od.Quantity*od.UnitPrice) desc limit 1"));
         if (string.IsNullOrEmpty(expectedTop)) throw new Exception("Could not compute the expected top customer from Northwind.");
         task.LogMessage($"Ground truth top customer 1997: '{expectedTop}'");
 

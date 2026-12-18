@@ -4,34 +4,16 @@
   <Name>Northwind</Name>
   <Connections>
     <MetaConnection>
-      <GUID>442f6511-a22b-47ec-a33e-e1c7344adb68</GUID>
-      <Name>Local MS SQL Server</Name>
-      <Description>Local SQL Server instance hosting the Northwind database (Windows authentication).</Description>
-      <DatabaseType>MSSQLServer</DatabaseType>
-      <ConnectionType>MSSQLServerMicrosoft</ConnectionType>
-      <MSSqlServerConnectionString>Server=localhost;Database=Northwind;Trusted_Connection=True;TrustServerCertificate=True;</MSSqlServerConnectionString>
-    </MetaConnection>
-    <MetaConnection>
-      <GUID>164f0017-471d-4741-937c-3df7881ca392</GUID>
-      <Name>Demonstration Server</Name>
-      <Description>Public demonstration SQL Server (ariacom.com) hosting Northwind. Active connection used by this data source.</Description>
-      <DatabaseType>MSSQLServer</DatabaseType>
-      <ConnectionType>MSSQLServerMicrosoft</ConnectionType>
-      <MSSqlServerConnectionString>Server=ariacom.com;Database=Northwind;TrustServerCertificate=True;</MSSqlServerConnectionString>
-      <UserName>demo</UserName>
-      <Password>jFBdR+/x69+IBwkZSf06Hw==</Password>
-    </MetaConnection>
-    <MetaConnection>
-      <GUID>cc91199c-1b51-4e61-8630-feb2eef21466</GUID>
-      <Name>Local MS SQL Server Microsoft</Name>
-      <Description>Local SQL Server instance hosting Northwind using the Microsoft.Data.SqlClient driver.</Description>
-      <DatabaseType>MSSQLServer</DatabaseType>
-      <ConnectionType>MSSQLServerMicrosoft</ConnectionType>
-      <MSSqlServerConnectionString>Server=localhost;Database=Northwind;Trusted_Connection=True;TrustServerCertificate=True;</MSSqlServerConnectionString>
+      <GUID>9d1f3c52-7b8e-4a61-b0c4-3e5f2a8d6c17</GUID>
+      <Name>Northwind SQLite</Name>
+      <Description>Northwind sample database delivered with Seal Report (Databases/Northwind.sqlite), opened read-only.</Description>
+      <DatabaseType>SQLite</DatabaseType>
+      <ConnectionType>SQLite</ConnectionType>
+      <SQLiteConnectionString>Data Source=%SEALREPOSITORY%/Databases/Northwind.sqlite;Read Only=True;</SQLiteConnectionString>
     </MetaConnection>
   </Connections>
   <Description>Northwind demonstration database containing sales information.</Description>
-  <ConnectionGUID>164f0017-471d-4741-937c-3df7881ca392</ConnectionGUID>
+  <ConnectionGUID>9d1f3c52-7b8e-4a61-b0c4-3e5f2a8d6c17</ConnectionGUID>
   <MetaData>
     <Tables>
       <MetaTable>
@@ -311,7 +293,7 @@
           </MetaColumn>
           <MetaColumn>
             <GUID>0a5fef96-fd6b-4d51-bff0-59d458533a57</GUID>
-            <Name>convert(varchar(max),Employees.Notes)</Name>
+            <Name>Employees.Notes</Name>
             <Type>Text</Type>
             <Description>Free-text notes and short biography for the employee.</Description>
             <Category>Employees</Category>
@@ -594,7 +576,7 @@
           </MetaColumn>
           <MetaColumn>
             <GUID>64369c69-f298-466f-a241-d7388b2b0e80</GUID>
-            <Name>DATETIME2FROMPARTS(year(Orders.OrderDate),1,1,0,0,0,0,0)</Name>
+            <Name>strftime('%Y-01-01 00:00:00',Orders.OrderDate)</Name>
             <Type>DateTime</Type>
             <Description>Year of the order date, derived for grouping and drill-down.</Description>
             <Category>Orders</Category>
@@ -610,7 +592,7 @@
           </MetaColumn>
           <MetaColumn>
             <GUID>057c81db-d2c0-4938-9a64-6d6d33668baa</GUID>
-            <Name>DATETIME2FROMPARTS(year(Orders.OrderDate),month(Orders.OrderDate),1,0,0,0,0,0)</Name>
+            <Name>strftime('%Y-%m-01 00:00:00',Orders.OrderDate)</Name>
             <Type>DateTime</Type>
             <Description>Month of the order date, derived for grouping and drill-down.</Description>
             <Category>Orders</Category>
@@ -937,7 +919,7 @@
           </MetaColumn>
           <MetaColumn>
             <GUID>1ce1064f-a9f9-4f90-b2cf-2885169e8e73</GUID>
-            <Name>convert(varchar,Suppliers.HomePage)</Name>
+            <Name>Suppliers.HomePage</Name>
             <Type>Text</Type>
             <Description>Supplier home page or web address.</Description>
             <Category>Suppliers</Category>
@@ -1135,7 +1117,7 @@
         <Name>Category</Name>
         <Description>Product categories, loaded from the Categories table.</Description>
         <IsDynamic>true</IsDynamic>
-        <Sql>SELECT CategoryID, CategoryName, NULL, NULL, NULL, CAST(Description AS nvarchar(500))
+        <Sql>SELECT CategoryID, CategoryName, NULL, NULL, NULL, Description
 FROM Categories
 ORDER BY 2</Sql>
         <Translate>true</Translate>

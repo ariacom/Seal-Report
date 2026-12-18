@@ -423,12 +423,12 @@ ReportModel model = Model;
 var query =
 from Northwind in model.ExecResultTables["Northwind"].AsEnumerable()
 join ExcelEmployeeObjective in model.ExecResultTables["ExcelEmployeeObjective"].AsEnumerable() on
-new {x1=Helper.ToString(Northwind["Employees.LastName"]), x2=((DateTime)Northwind["DATETIME2FROMPARTS(year(Orders.OrderDate),1,1,0,0,0,0,0)"]).Year}
+new {x1=Helper.ToString(Northwind["Employees.LastName"]), x2=((DateTime)Northwind["strftime('%Y-01-01 00:00:00',Orders.OrderDate)"]).Year}
 equals 
 new {x1=Helper.ToString(ExcelEmployeeObjective["employee"]), x2=Int32.Parse(ExcelEmployeeObjective["year"].ToString()) }
 
 group new { Northwind,ExcelEmployeeObjective } by new {
-  C0=Helper.ToDateTime(Northwind["DATETIME2FROMPARTS(year(Orders.OrderDate),1,1,0,0,0,0,0)"]),
+  C0=Helper.ToDateTime(Northwind["strftime('%Y-01-01 00:00:00',Orders.OrderDate)"]),
   C1=Helper.ToString(Northwind["Employees.LastName"]),
   C4=Helper.ToDouble(Northwind["Employees.EmployeeID"])
 } into g

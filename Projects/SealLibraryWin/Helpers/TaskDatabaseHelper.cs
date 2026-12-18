@@ -234,7 +234,7 @@ namespace Seal.Helpers
             if (DatabaseType == DatabaseType.MSSQLServer) result = "[" + result + "]";
             else if (DatabaseType == DatabaseType.Oracle) result = Helper.QuoteDouble(result);
             else if (DatabaseType == DatabaseType.PostgreSQL) result = Helper.QuoteDouble(result);
-            else if (DatabaseType == DatabaseType.SQLite) result = "" + result + "";
+            else if (DatabaseType == DatabaseType.SQLite) result = Helper.QuoteDouble(result);
             else if (DatabaseType == DatabaseType.MySQL) result = "`" + result + "`";
             else result = result.Replace(" ", "_");
             return result;

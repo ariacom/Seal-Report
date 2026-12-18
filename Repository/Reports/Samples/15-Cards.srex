@@ -92,7 +92,7 @@
       <Elements>
         <ReportElement>
           <GUID>2b7e4d97-d85a-407f-b125-fc2a24c935c1</GUID>
-          <Name>DATETIME2FROMPARTS(year(Orders.OrderDate),1,1,0,0,0,0,0)</Name>
+          <Name>strftime('%Y-01-01 00:00:00',Orders.OrderDate)</Name>
           <DisplayName />
           <Format>yyyy</Format>
           <PivotPosition>Row</PivotPosition>

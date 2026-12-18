@@ -20,7 +20,7 @@
       <Elements>
         <ReportElement>
           <GUID>b058649d-6fe5-4d09-8645-a39de3a3b4f4</GUID>
-          <Name>DATETIME2FROMPARTS(year(Orders.OrderDate),month(Orders.OrderDate),1,0,0,0,0,0)</Name>
+          <Name>strftime('%Y-%m-01 00:00:00',Orders.OrderDate)</Name>
           <DisplayName />
           <Format>MM/yyyy</Format>
           <PivotPosition>Column</PivotPosition>
@@ -107,6 +107,24 @@ AND [0f63478a-8a5f-44c8-831a-1d97a9052fd1]</Restriction>
       <GUID>30011ea61fc9439aa386699974333917</GUID>
       <Name>View</Name>
       <Views>
+        <ReportView>
+          <GUID>d9c90c5d-5721-4a4b-8123-787e3be8decc</GUID>
+          <Name>Highlights</Name>
+          <TemplateName>Free</TemplateName>
+          <UseCustomTemplate>true</UseCustomTemplate>
+          <CustomTemplate>&lt;p&gt;
+&lt;b&gt;Highlights:&lt;/b&gt;&lt;br&gt;
+&lt;ul&gt;
+&lt;li&gt;After the rendering, the task 'AI Modify HTML Table' sends the HTML of the Data Table view 'Sales Employee Data Table' to the AI agent with an instruction (parameter 'AI User prompt': highlight the amounts above 1000 with a red gradient).&lt;/li&gt;
+&lt;li&gt;The table of the result is replaced by the HTML returned by the AI.&lt;/li&gt;
+&lt;li&gt;Server pagination must be disabled in the Execution view: the whole table must be in the result.&lt;/li&gt;
+&lt;li&gt;The AI rewrites the whole table: the execution takes 30 seconds or more.&lt;/li&gt;
+&lt;li&gt;An AI provider must be configured in the Server Manager (AI Agents).&lt;/li&gt;
+&lt;/ul&gt;
+&lt;/p&gt;
+</CustomTemplate>
+          <SortOrder>0</SortOrder>
+        </ReportView>
         <ReportView>
           <GUID>dc8709d0aaf246a39921a56fe86601d6</GUID>
           <Name>Sales by Employee</Name>

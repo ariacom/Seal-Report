@@ -7,16 +7,16 @@
     <ReportSource>
       <GUID>fa1f9673-27d7-43fb-89d8-ab42003477bb</GUID>
       <Name>Northwind (Repository)</Name>
-      <ConnectionGUID>442f6511-a22b-47ec-a33e-e1c7344adb68</ConnectionGUID>
+      <ConnectionGUID>9d1f3c52-7b8e-4a61-b0c4-3e5f2a8d6c17</ConnectionGUID>
       <MetaData />
       <MetaSourceGUID>52833575-11ae-4b7d-8b5e-0f9b29d1267a</MetaSourceGUID>
     </ReportSource>
     <ReportSource>
       <GUID>3432b9a9-7ad5-43d4-8e3d-ab6d89c4c447</GUID>
-      <Name>Local MS SQLServer (Repository)</Name>
-      <ConnectionGUID>1</ConnectionGUID>
+      <Name>Samples SQLite (Repository)</Name>
+      <ConnectionGUID>4b8e1f27-c3d9-4a52-8e6f-0d9a2c7b5e14</ConnectionGUID>
       <MetaData />
-      <MetaSourceGUID>84abac98-6722-4a0b-98a0-00c15042e0a5</MetaSourceGUID>
+      <MetaSourceGUID>e3a7c2d4-5b16-4f89-9c0a-71d2b8e4f6a3</MetaSourceGUID>
     </ReportSource>
   </Sources>
   <Models>
@@ -39,19 +39,23 @@
           <Parameters>
             <Parameter>
               <Name>source_name</Name>
-              <Value>Local MS SQLServer (Repository)</Value>
+              <Value>Northwind (Repository)</Value>
             </Parameter>
             <Parameter>
               <Name>sql</Name>
-              <Value>select top 10 * from %EXECINPUT%</Value>
+              <Value>select * from "%EXECINPUT%" limit 10</Value>
             </Parameter>
             <Parameter>
               <Name>table_prefix</Name>
               <Value>temp_</Value>
             </Parameter>
+            <Parameter>
+              <Name>table_name</Name>
+              <Value>%EXECINPUT%</Value>
+            </Parameter>
           </Parameters>
-          <SourceGUID>fa1f9673-27d7-43fb-89d8-ab42003477bb</SourceGUID>
-          <ConnectionGUID>cc91199c-1b51-4e61-8630-feb2eef21466</ConnectionGUID>
+          <SourceGUID>3432b9a9-7ad5-43d4-8e3d-ab6d89c4c447</SourceGUID>
+          <ConnectionGUID>4b8e1f27-c3d9-4a52-8e6f-0d9a2c7b5e14</ConnectionGUID>
           <Script />
           <SortOrder>1</SortOrder>
         </ReportTask>
@@ -64,11 +68,11 @@
         </Parameter>
         <Parameter>
           <Name>sql</Name>
-          <Value>select top 5 name from sys.tables where name not like 'temp%' order by 1</Value>
+          <Value>select name from sqlite_master where type='table' and name not like 'temp%' order by 1 limit 5</Value>
         </Parameter>
         <Parameter>
           <Name>thread</Name>
-          <Value>0</Value>
+          <Value>1</Value>
         </Parameter>
       </Parameters>
       <SourceGUID>fa1f9673-27d7-43fb-89d8-ab42003477bb</SourceGUID>

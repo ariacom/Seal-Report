@@ -22,19 +22,19 @@
           <MetaTable>
             <GUID>b1a7c010-0040-4b00-9000-000000000112</GUID>
             <Description>Coordinates of some customer cities (WGS84 decimal degrees), Northwind has no geographical data.</Description>
-            <Sql>SELECT N'Bruxelles' AS City, 50.8503 AS Latitude, 4.3517 AS Longitude
-UNION ALL SELECT N'Charleroi', 50.4108, 4.4446
-UNION ALL SELECT N'Lille', 50.6292, 3.0573
-UNION ALL SELECT N'Lyon', 45.7640, 4.8357
-UNION ALL SELECT N'Marseille', 43.2965, 5.3698
-UNION ALL SELECT N'Nantes', 47.2184, -1.5536
-UNION ALL SELECT N'Paris', 48.8566, 2.3522
-UNION ALL SELECT N'Reims', 49.2583, 4.0317
-UNION ALL SELECT N'Strasbourg', 48.5734, 7.7521
-UNION ALL SELECT N'Toulouse', 43.6047, 1.4442
-UNION ALL SELECT N'Versailles', 48.8049, 2.1204
-UNION ALL SELECT N'Bern', 46.9480, 7.4474
-UNION ALL SELECT N'Genève', 46.2044, 6.1432</Sql>
+            <Sql>SELECT 'Bruxelles' AS City, 50.8503 AS Latitude, 4.3517 AS Longitude
+UNION ALL SELECT 'Charleroi', 50.4108, 4.4446
+UNION ALL SELECT 'Lille', 50.6292, 3.0573
+UNION ALL SELECT 'Lyon', 45.7640, 4.8357
+UNION ALL SELECT 'Marseille', 43.2965, 5.3698
+UNION ALL SELECT 'Nantes', 47.2184, -1.5536
+UNION ALL SELECT 'Paris', 48.8566, 2.3522
+UNION ALL SELECT 'Reims', 49.2583, 4.0317
+UNION ALL SELECT 'Strasbourg', 48.5734, 7.7521
+UNION ALL SELECT 'Toulouse', 43.6047, 1.4442
+UNION ALL SELECT 'Versailles', 48.8049, 2.1204
+UNION ALL SELECT 'Bern', 46.9480, 7.4474
+UNION ALL SELECT 'Genève', 46.2044, 6.1432</Sql>
             <Alias>Cities</Alias>
             <Columns>
               <MetaColumn>
@@ -88,7 +88,7 @@ UNION ALL SELECT N'Genève', 46.2044, 6.1432</Sql>
       <Elements>
         <ReportElement>
           <GUID>b1a7c010-0040-4b00-9000-000000000311</GUID>
-          <Name>DATETIME2FROMPARTS(year(Orders.OrderDate),month(Orders.OrderDate),1,0,0,0,0,0)</Name>
+          <Name>strftime('%Y-%m-01 00:00:00',Orders.OrderDate)</Name>
           <DisplayName />
           <Format>MM/yyyy</Format>
           <PivotPosition>Row</PivotPosition>
@@ -111,7 +111,7 @@ UNION ALL SELECT N'Genève', 46.2044, 6.1432</Sql>
       <Restrictions>
         <ReportRestriction>
           <GUID>b1a7c010-0040-4b00-9000-000000000321</GUID>
-          <Name>DATETIME2FROMPARTS(year(Orders.OrderDate),1,1,0,0,0,0,0)</Name>
+          <Name>strftime('%Y-01-01 00:00:00',Orders.OrderDate)</Name>
           <DisplayName />
           <Format>yyyy</Format>
           <PivotPosition>Row</PivotPosition>
@@ -155,7 +155,7 @@ UNION ALL SELECT N'Genève', 46.2044, 6.1432</Sql>
       <Elements>
         <ReportElement>
           <GUID>b1a7c010-0040-4b00-9000-000000000341</GUID>
-          <Name>DATETIME2FROMPARTS(year(Orders.OrderDate),1,1,0,0,0,0,0)</Name>
+          <Name>strftime('%Y-01-01 00:00:00',Orders.OrderDate)</Name>
           <DisplayName />
           <Format>yyyy</Format>
           <PivotPosition>Row</PivotPosition>
