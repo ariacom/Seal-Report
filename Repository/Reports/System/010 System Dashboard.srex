@@ -140,7 +140,7 @@
           <ChartJSSerie>Bar</ChartJSSerie>
           <SerieSortType>AxisLabel</SerieSortType>
           <MetaColumnGUID>b6ee0220-283e-4a81-9b7a-9b96438f2e79</MetaColumnGUID>
-          <SQL>CASE WHEN sr_audit.event_type IN ('EventError','ReportExecutionError') THEN 1 END</SQL>
+          <SQL>SUM(CASE WHEN sr_audit.event_type IN ('EventError','ReportExecutionError') THEN 1 ELSE 0 END)</SQL>
           <SetNullToZero>true</SetNullToZero>
         </ReportElement>
       </Elements>
