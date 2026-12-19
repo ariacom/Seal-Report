@@ -24,7 +24,9 @@ A self-hosted alternative to SSRS or Power BI Report Server.
 * **Reports**: parallel execution of the models, partial results clearly reported, enumerated lists loaded on demand with descriptions of their values, column descriptions, links for the web addresses, old Excel files (XLS) read.
 * **Security**: encryption of the secrets with a certificate, variables of the installation, and many security fixes.
 
-See the [10.3 release notes](https://github.com/ariacom/Seal-Report/releases/tag/v10.3) for details.
+**10.3.1**: web schedules available on a default installation, with their own panel; samples on a local SQLite database; fixes.
+
+See the [10.3](https://github.com/ariacom/Seal-Report/releases/tag/v10.3) and [10.3.1](https://github.com/ariacom/Seal-Report/releases/tag/v10.3.1) release notes for details.
 
 ## What's new in version 10
 * **MIT License**: free for everyone, including commercial and embedded use.
