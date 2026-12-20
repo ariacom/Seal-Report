@@ -2280,7 +2280,7 @@
         </member>
         <member name="M:Seal.AI.McpOAuth.ParseMetadataDocument(System.String,System.String)">
             <summary>
-            Parses and validates a Client ID Metadata Document: its client_id must be the URL of the document, it must have redirect URIs and be a public client.
+            Parses and validates a Client ID Metadata Document: its client_id must be the URL of the document, it must have redirect URIs and support the token endpoint authentication method 'none' (public client).
             </summary>
         </member>
         <member name="M:Seal.AI.McpOAuth.fetchMetadataDocument(System.String)">

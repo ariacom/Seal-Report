@@ -557,7 +557,7 @@ namespace Seal.AI
         public static void ClearMetadataDocumentCache() => _metadataDocuments.Clear();
 
         /// <summary>
-        /// Parses and validates a Client ID Metadata Document: its client_id must be the URL of the document, it must have redirect URIs and be a public client.
+        /// Parses and validates a Client ID Metadata Document: its client_id must be the URL of the document, it must have redirect URIs and support the token endpoint authentication method 'none' (public client).
         /// </summary>
         public static McpOAuthClient ParseMetadataDocument(string clientId, string json)
         {
@@ -572,7 +572,9 @@ namespace Seal.AI
             }
             if ((string)doc["client_id"] != clientId) throw new McpOAuthException("invalid_client", "the client_id of the client metadata document is not the URL of the document");
             var method = (string)doc["token_endpoint_auth_method"];
-            if (!string.IsNullOrEmpty(method) && method != "none") throw new McpOAuthException("invalid_client", $"the token endpoint authentication method '{method}' is not supported (public clients only)");
+            //A client may prefer another method and also support 'none' (e.g. ChatGPT: private_key_jwt and none): it is then used as a public client, protected by PKCE
+            var publicSupported = (doc["token_endpoint_auth_methods_supported"] as JArray)?.Any(t => t.Type == JTokenType.String && (string)t == "none") ?? false;
+            if (!string.IsNullOrEmpty(method) && method != "none" && !publicSupported) throw new McpOAuthException("invalid_client", $"the token endpoint authentication method '{method}' is not supported (public clients only)");
             var redirectUris = (doc["redirect_uris"] as JArray)?.Select(t => (string)t).Where(u => !string.IsNullOrEmpty(u)).ToList();
             if (redirectUris == null || redirectUris.Count == 0) throw new McpOAuthException("invalid_client", "the client metadata document has no redirect_uris");
             var name = (string)doc["client_name"];

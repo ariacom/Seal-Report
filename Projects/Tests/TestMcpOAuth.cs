@@ -306,6 +306,18 @@ namespace Test
         }
 
         [TestMethod]
+        public void MetadataDocumentChatGpt()
+        {
+            //ChatGPT prefers private_key_jwt but also supports none: accepted as a public client
+            const string clientId = "https://chatgpt.com/oauth/client.json";
+            const string redirectUri = "https://chatgpt.com/connector_platform_oauth_redirect";
+            var document = "{\"client_id\":\"" + clientId + "\",\"client_name\":\"ChatGPT\",\"redirect_uris\":[\"" + redirectUri + "\"],\"token_endpoint_auth_method\":\"private_key_jwt\",\"token_endpoint_auth_methods_supported\":[\"none\",\"private_key_jwt\"]}";
+            var client = McpOAuth.ParseMetadataDocument(clientId, document);
+            Assert.AreEqual("ChatGPT", client.ClientName);
+            CollectionAssert.AreEqual(new[] { redirectUri }, client.RedirectUris.ToArray());
+        }
+
+        [TestMethod]
         public void MetadataDocument()
         {
             const string clientId = "https://claude.ai/oauth/claude-code-client-metadata";
@@ -330,6 +342,7 @@ namespace Test
                 //Invalid documents
                 assertOAuthError("invalid_client", () => McpOAuth.ParseMetadataDocument("https://evil.example.com/client", document));
                 assertOAuthError("invalid_client", () => McpOAuth.ParseMetadataDocument(clientId, document.Replace("\"none\"", "\"private_key_jwt\"")));
+                assertOAuthError("invalid_client", () => McpOAuth.ParseMetadataDocument(clientId, document.Replace("\"none\"", "\"private_key_jwt\",\"token_endpoint_auth_methods_supported\":[\"private_key_jwt\"]")));
                 assertOAuthError("invalid_client", () => McpOAuth.ParseMetadataDocument(clientId, "{\"client_id\":\"" + clientId + "\"}"));
                 assertOAuthError("invalid_client", () => McpOAuth.ResolveClient("https://unknown.example.com/client"));
                 Assert.IsFalse(McpOAuth.IsMetadataDocumentId("http://claude.ai/client"), "HTTPS only");
