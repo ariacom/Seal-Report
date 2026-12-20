@@ -129,6 +129,10 @@ one restriction per value joined by AND (no row) and never `Contains` with a lis
   (measure, with `AggregateFunction`: `Sum`, `Min`, `Max`, `Avg`, `Count` or
   `CountDistinct`), Page only if asked. A cross-tab (Row + Column)
   sets `<ShowFirstLine>false</ShowFirstLine>` on the model.
+- **Formats**: `<Format>` of the `ReportElement`, a .NET format: `N1` or `N2` for a
+  rate, ratio or average (the default hides the decimals), `N4` for a latitude or
+  longitude, `0` for a year. Seal adds the standard format `Custom` it needs. After a
+  change of format, check the values returned by the test execution.
 - **Totals**: every Data element has `<ShowTotal>`: `Column` for a flat table,
   `RowColumn` for a cross-tab. Sorting on the total column:
   `data_tables_sort_configuration` = `[{LAST},'desc']` on the Data Table view.

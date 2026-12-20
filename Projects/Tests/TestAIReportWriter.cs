@@ -709,6 +709,62 @@ namespace Test
         }
 
         [TestMethod]
+        public void FormatGivenWithoutStandardFormatIsApplied()
+        {
+            XDocument load(string elementXml) => XDocument.Parse(ReportXml(ColumnGuid("Orders.Freight")).Replace("Orders.ShipName", "Orders.Freight")
+                .Replace("<PivotPosition>Row</PivotPosition>", "<PivotPosition>Row</PivotPosition>" + elementXml));
+            string standard(XDocument doc, string name = "NumericStandardFormat") => (string)doc.Descendants("ReportElement").Single().Element(name);
+            string display(XDocument doc)
+            {
+                var path = System.IO.Path.Combine(System.IO.Path.GetTempPath(), Guid.NewGuid() + ".srex");
+                try
+                {
+                    doc.Save(path);
+                    return Report.LoadFromFile(path, _repository).Models.Single().Elements.Single().FormatEl;
+                }
+                finally { System.IO.File.Delete(path); }
+            }
+
+            //New report: the format is used, it was replaced by the default format
+            var doc = load("<Format>N2</Format>");
+            Assert.AreEqual(_repository.Configuration.NumericFormat, display(doc));
+            Assert.IsNull(Validate(doc));
+            Assert.AreEqual("Custom", standard(doc));
+            Assert.AreEqual("N2", display(doc));
+
+            //A standard format given with the format is kept, as no format at all
+            doc = load("<NumericStandardFormat>Numeric1</NumericStandardFormat><Format>N2</Format>");
+            Assert.IsNull(Validate(doc));
+            Assert.AreEqual("Numeric1", standard(doc));
+            doc = load("");
+            Assert.IsNull(Validate(doc));
+            Assert.IsNull(standard(doc));
+
+            //Patch: the format set replaces the saved one, with or without a standard format; a format not modified is left as is
+            foreach (var saved in new[] { "<Format>N0</Format>", "", "<NumericStandardFormat>Numeric0</NumericStandardFormat><Format>N0</Format>" })
+            {
+                doc = load(saved);
+                var existing = doc.ToString();
+                AIReportWriter.ApplyCustomFormats(doc, existing, (node, guid) => ColumnType.Numeric);
+                Assert.AreEqual(existing, doc.ToString());
+                Assert.IsNull(AIReportWriter.ApplyPatch(doc, new List<AIPatchOperation>() { new AIPatchOperation() { Op = "set", XPath = "//ReportElement/Format", Value = "N2" } }, new List<XElement>()));
+                AIReportWriter.ApplyCustomFormats(doc, existing, (node, guid) => ColumnType.Numeric);
+                Assert.AreEqual("N2", display(doc), saved);
+            }
+
+            //Dates, count of a text, and text (no standard format)
+            doc = load("<Format>yyyy</Format>");
+            AIReportWriter.ApplyCustomFormats(doc, null, (node, guid) => ColumnType.DateTime);
+            Assert.AreEqual("Custom", standard(doc, "DateTimeStandardFormat"));
+            doc = XDocument.Parse(load("<Format>N1</Format><AggregateFunction>Count</AggregateFunction>").ToString().Replace("<PivotPosition>Row<", "<PivotPosition>Data<"));
+            AIReportWriter.ApplyCustomFormats(doc, null, (node, guid) => ColumnType.Text);
+            Assert.AreEqual("Custom", standard(doc));
+            doc = load("<Format>N1</Format>");
+            AIReportWriter.ApplyCustomFormats(doc, null, (node, guid) => ColumnType.Text);
+            Assert.IsNull(standard(doc));
+        }
+
+        [TestMethod]
         public void PatchErrors()
         {
             var doc = XDocument.Parse(ReportXml(ColumnGuid("Orders.ShipName")));

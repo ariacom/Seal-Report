@@ -817,6 +817,9 @@ namespace Seal.AI
                 if (ReportCodeGuard.CheckRawParameter(name, value, SecurityContext, out string canonical) == null && canonical != value) parameter.Element("Value").Value = canonical;
             }
 
+            //--- Formats given without the standard format 'Custom': they would be ignored (before the GUIDs are regenerated: compared with the saved report)
+            ApplyCustomFormats(doc, existingXml, (node, guid) => columnsOf(node).ColumnByGuid.TryGetValue(guid, out var column) ? column.Type : ColumnType.Default);
+
             //--- Internal GUIDs
             RegenerateGuids(doc, regenerateAllGuids, inserted);
 
@@ -837,6 +840,68 @@ namespace Seal.AI
                     $". Each <ModelGUID> must be the exact <GUID> of a <ReportModel> and each <SourceGUID> the <GUID> of a <ReportSource> of the same XML: use either the real GUIDs everywhere (as returned by report_get_xml) or short placeholders everywhere, never a mix. Fix the XML and call {ToolName} again.";
             }
             return null;
+        }
+
+        /// <summary>
+        /// A &lt;Format&gt; is replaced by the default format when the report is loaded, unless the standard format is 'Custom' (or by the standard format
+        /// if there is one): the format written by the agent would be ignored without any error. Sets the standard format to 'Custom' for the elements
+        /// and the columns whose format is new or modified. The formats already saved are kept as is: they may be the default format serialized by Seal.
+        /// </summary>
+        /// <param name="doc">The report XML</param>
+        /// <param name="existingXml">The XML of the report already saved (null for a new report)</param>
+        /// <param name="sourceColumnType">Type of a column of the data source, from a node of the report and the GUID of the column</param>
+        public static void ApplyCustomFormats(XDocument doc, string existingXml, Func<XElement, string, ColumnType> sourceColumnType)
+        {
+            var existing = new Dictionary<string, XElement>(StringComparer.OrdinalIgnoreCase);
+            if (!string.IsNullOrEmpty(existingXml))
+            {
+                try
+                {
+                    foreach (var e in XDocument.Parse(existingXml).Descendants().Where(i => i.Name.LocalName == "ReportElement" || i.Name.LocalName == "MetaColumn"))
+                        if (!string.IsNullOrEmpty(text(e, "GUID"))) existing[e.Name.LocalName + text(e, "GUID")] = e;
+                }
+                catch { } //The saved report is not readable: all the formats are new
+            }
+
+            ColumnType ownType(XElement e)
+            {
+                foreach (var name in new[] { "Type", "TypeEd" })
+                    if (Enum.TryParse(text(e, name), out ColumnType type) && type != ColumnType.Default) return type;
+                return ColumnType.Default;
+            }
+
+            foreach (var node in doc.Descendants().Where(i => i.Name.LocalName == "ReportElement" || i.Name.LocalName == "MetaColumn").ToList())
+            {
+                var format = text(node, "Format");
+                if (string.IsNullOrEmpty(format)) continue;
+                existing.TryGetValue(node.Name.LocalName + text(node, "GUID"), out var saved);
+                if (saved != null && text(saved, "Format") == format) continue;
+
+                var type = ownType(node);
+                if (node.Name.LocalName == "ReportElement")
+                {
+                    var aggregate = text(node, "AggregateFunction");
+                    if (text(node, "PivotPosition") == "Data" && (aggregate == "Count" || aggregate == "CountDistinct")) type = ColumnType.Numeric;
+                    else if (type == ColumnType.Default)
+                    {
+                        //Column of the own table of the model (SQL model) or of a table of the report, else column of the data source
+                        var guid = text(node, "MetaColumnGUID") ?? "";
+                        var column = doc.Descendants("MetaColumn").FirstOrDefault(i => string.Equals(text(i, "GUID"), guid, StringComparison.OrdinalIgnoreCase));
+                        type = column != null ? ownType(column) : sourceColumnType(node, guid);
+                    }
+                }
+                var standardName = type == ColumnType.Numeric ? "NumericStandardFormat" : type == ColumnType.DateTime ? "DateTimeStandardFormat" : null;
+                if (standardName == null) continue;
+
+                var standard = text(node, standardName);
+                if (string.IsNullOrEmpty(standard)) standard = "Default";
+                if (standard == "Custom") continue;
+                //A standard format given with the format is kept, it was chosen too
+                var savedStandard = saved != null ? text(saved, standardName) : null;
+                if (standard != "Default" && standard != savedStandard) continue;
+                if (node.Element(standardName) != null) node.Element(standardName).Value = "Custom";
+                else node.Element("Format").AddBeforeSelf(new XElement(standardName, "Custom"));
+            }
         }
 
         /// <summary>

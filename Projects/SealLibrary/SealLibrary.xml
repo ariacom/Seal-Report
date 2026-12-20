@@ -2635,6 +2635,16 @@
             <param name="warnings">Warnings to return with the result</param>
             <param name="limitedModels">Number of models limited to the default number of records</param>
         </member>
+        <member name="M:Seal.AI.AIReportWriter.ApplyCustomFormats(System.Xml.Linq.XDocument,System.String,System.Func{System.Xml.Linq.XElement,System.String,Seal.Model.ColumnType})">
+            <summary>
+            A &lt;Format&gt; is replaced by the default format when the report is loaded, unless the standard format is 'Custom' (or by the standard format
+            if there is one): the format written by the agent would be ignored without any error. Sets the standard format to 'Custom' for the elements
+            and the columns whose format is new or modified. The formats already saved are kept as is: they may be the default format serialized by Seal.
+            </summary>
+            <param name="doc">The report XML</param>
+            <param name="existingXml">The XML of the report already saved (null for a new report)</param>
+            <param name="sourceColumnType">Type of a column of the data source, from a node of the report and the GUID of the column</param>
+        </member>
         <member name="M:Seal.AI.AIReportWriter.ResolveEnumsFromColumns(System.Xml.Linq.XDocument,System.Collections.Generic.List{System.String})">
             <summary>
             Enumerated lists of the report defined from a column of the data source (<c>&lt;MetaEnum&gt;&lt;FromColumnGUID&gt;</c>): the list becomes dynamic with the SQL
