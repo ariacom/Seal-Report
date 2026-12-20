@@ -50,6 +50,50 @@ namespace Test
         }
 
         [TestMethod]
+        public void PersonalFolderExecuteOnly()
+        {
+            var repository = Repository.Create();
+            var security = new SealSecurity() { Repository = repository, UseCustomScript = true };
+            security.Groups.Add(new SecurityGroup() { Name = "Membres", PersFolderRight = PersonalFolderRight.Execute, PersonalFolderUpload = true });
+            security.Groups.Add(new SecurityGroup() { Name = "Payants", PersFolderRight = PersonalFolderRight.Reports, PersonalFolderUpload = true });
+            security.Script = @"@{
+    Seal.Model.SecurityUser user = Model;
+    user.AddSecurityGroup(""Membres"");
+    if (user.WebUserName.StartsWith(""payant"")) user.AddSecurityGroup(""Payants"");
+}";
+            foreach (var name in new[] { "gratuit_execute_test", "payant_execute_test" })
+            {
+                var paid = name.StartsWith("payant");
+                var user = new SecurityUser(security) { WebUserName = name };
+                user.Authenticate();
+                //The highest right of the groups applies
+                Assert.AreEqual(paid ? PersonalFolderRight.Reports : PersonalFolderRight.Execute, user.PersonalFolderRight);
+                var root = repository.GetPersonalFolder(user);
+                try
+                {
+                    Directory.CreateDirectory(Path.Combine(root, "Sub"));
+                    user.SetFolders();
+                    foreach (var path in new[] { root, Path.Combine(root, "Sub") })
+                    {
+                        Assert.IsTrue(user.HasFolderRight(path, (int)FolderRight.Execute));
+                        Assert.AreEqual(paid, user.HasFolderRight(path, (int)FolderRight.Schedule));
+                        Assert.AreEqual(paid, user.HasFolderRight(path, (int)FolderRight.Edit));
+                    }
+                    Assert.IsTrue(user.CanExecuteNavigationReport(Path.Combine(root, "x.srex")));
+                    var folder = user.GetFolder(SWIFolder.GetPersonalRoot());
+                    Assert.AreEqual(paid, folder.upload);
+                    Assert.AreEqual(paid ? 1 : 0, folder.manage, "sub-folders managed");
+                    Assert.AreEqual(paid, folder.folders.Exists(i => i.type == "bin"), "recycle bin");
+                    Assert.IsTrue(folder.folders.Exists(i => i.name == "Sub"));
+                }
+                finally
+                {
+                    if (Directory.Exists(root)) Directory.Delete(root, true);
+                }
+            }
+        }
+
+        [TestMethod]
         public void GuestByDefaultWhenAllowed()
         {
             //A script that does not know IsGuest: a login without user name is a guest when the guests are allowed

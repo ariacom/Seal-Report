@@ -1123,6 +1123,11 @@ namespace Seal.Model
         [Description("No personal folder")]
         None,
         /// <summary>
+        /// Personal folder to execute the reports only: nothing can be created, modified or deleted in it (e.g. end of a trial)
+        /// </summary>
+        [Description("Personal folder to execute reports only")]
+        Execute,
+        /// <summary>
         /// Personal folder for files only
         /// </summary>
         [Description("Personal folder for files only")]

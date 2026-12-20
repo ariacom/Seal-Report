@@ -243,7 +243,7 @@
             string resolvedFolderPath;
             if (folderPath.StartsWith("Personal", StringComparison.OrdinalIgnoreCase))
             {
-                if (securityContext.PersonalFolderRight == PersonalFolderRight.None)
+                if (securityContext.PersonalFolderRight == PersonalFolderRight.None || securityContext.PersonalFolderRight == PersonalFolderRight.Execute)
                     { tool.ExecResult = "Error: no right to create files in your personal folder."; return; }
                 var personalRoot = repo.GetPersonalFolder(securityContext);
                 var sub = folderPath.Substring("Personal".Length).TrimStart(Path.DirectorySeparatorChar, '/');

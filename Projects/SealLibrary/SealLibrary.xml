@@ -6821,6 +6821,11 @@
             No personal folder
             </summary>
         </member>
+        <member name="F:Seal.Model.PersonalFolderRight.Execute">
+            <summary>
+            Personal folder to execute the reports only: nothing can be created, modified or deleted in it (e.g. end of a trial)
+            </summary>
+        </member>
         <member name="F:Seal.Model.PersonalFolderRight.Files">
             <summary>
             Personal folder for files only

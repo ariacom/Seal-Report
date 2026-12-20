@@ -75,6 +75,18 @@
                             {
                                 <a class="btn btn-outline-secondary w-100 mt-2" href="@Url.Content("~/Login")?returnUrl=@Uri.EscapeDataString(returnUrl)">@t("Log in with single sign-on")</a>
                             }
+                            @{ var accountLinks = repository.Security.GetAccountLinks("login"); }
+                            @if (accountLinks.Count > 0)
+                            {
+                                @*Account links of the security (e.g. sign-up): in a new tab, the authorization request stays pending in this page*@
+                                <div class="border-top mt-3 pt-3">
+                                    <div class="small mb-2">@t("No account yet? The page opens in a new tab: come back here afterwards to log in and authorize the client.")</div>
+                                    @foreach (var accountLink in accountLinks)
+                                    {
+                                        <a class="btn btn-outline-primary w-100 mb-1" href="@accountLink.Url" target="_blank" rel="noopener">@t(accountLink.Label)</a>
+                                    }
+                                </div>
+                            }
                         </form>
                     }
                     else

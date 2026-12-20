@@ -152,7 +152,9 @@ namespace Seal.Model
                 if (PersonalFolderRight == PersonalFolderRight.None) throw new Exception("Error: this user has no personal folder");
                 //Hidden system folders (agent chat sessions, web schedules) are managed by the server only
                 if (Repository.IsPersonalSystemFolder(result.FinalPath.TrimStart('\\', '/').Split('\\', '/')[0])) throw new Exception("Error: invalid path");
-                result.SetManageFlag(true, true, result.FinalPath == "");
+                //Reports executed only: the right Execute on the folder refuses every change (creation, rename, move, upload, schedule, deletion)
+                var executeOnly = PersonalFolderRight == PersonalFolderRight.Execute;
+                result.SetManageFlag(true, !executeOnly, result.FinalPath == "");
                 result.expand = false;
                 string prefix = Security.Repository.GetPersonalFolderName(this);
                 var folderLeafName = Path.GetFileName(result.FinalPath);
@@ -165,11 +167,11 @@ namespace Seal.Model
                 if (result.FinalPath == "") result.type = "personal";
                 result.name = (result.FinalPath == "" ? prefix : (result.type == "bin" ? Security.Repository.TranslateWeb(Repository.RecycleBinFolderName) : folderLeafName));
                 result.fullname = prefix + (result.FinalPath == "" ? Path.DirectorySeparatorChar.ToString() : "") + result.FinalPath;
-                result.right = (int)FolderRight.Edit;
+                result.right = (int)(executeOnly ? FolderRight.Execute : FolderRight.Edit);
                 result.files = (PersonalFolderRight == PersonalFolderRight.Files);
                 //Personal folder download/upload is configured on the user's groups (both opt-in, disabled by default)
                 result.reportdownload = PersonalFolderReportDownload;
-                result.upload = PersonalFolderUpload;
+                result.upload = PersonalFolderUpload && !executeOnly;
             }
             else
             {
@@ -207,6 +209,8 @@ namespace Seal.Model
             {
                 // _Agents and _Schedules are hidden system folders – never expose them in the browser
                 if (folder.IsPersonal && Repository.IsPersonalSystemFolder(Path.GetFileName(subFolder))) continue;
+                // The recycle bin is useless when nothing can be deleted nor restored
+                if (folder.IsPersonal && PersonalFolderRight == PersonalFolderRight.Execute && Path.GetFileName(subFolder) == Repository.RecycleBinFolderName) continue;
 
                 SWIFolder sub = GetFolder(folder.Combine(subFolder));
                 //Add if right on this folder, or a sub folder is defined with this root

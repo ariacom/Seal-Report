@@ -868,6 +868,7 @@ namespace SealWebServer.Controllers
             {
                 SetSessionId(sessionId);
                 checkSWIAuthentication();
+                if (WebUser.PersonalFolderRight == PersonalFolderRight.None || WebUser.PersonalFolderRight == PersonalFolderRight.Execute) throw new Exception("Error: no right to delete in the personal folder");
 
                 var bin = Repository.GetRecycleBinFolder(WebUser);
                 foreach (var file in Directory.GetFiles(bin))
