@@ -194,5 +194,64 @@ namespace Test
                 removeScript(tool, scriptPath);
             }
         }
+
+        [TestMethod]
+        public void CreateFromSqlColumnTitlesAndFormats()
+        {
+            //report_create_from_sql: titles and formats of the columns, and warnings when they are missing (raw SQL names, decimals hidden, years with a separator)
+            var tool = _repository.AIConfiguration.AITools.First(t => t.Name == "report_create_from_sql");
+            var user = new SecurityUser(_repository.Security) { WebUserName = "test_sql_columns" };
+            user.SecurityGroups.Add(_repository.Security.Groups.First(g => g.Name == "Developers"));
+            user.SetFolders();
+            var personalRoot = _repository.GetPersonalFolder(user);
+            Directory.CreateDirectory(personalRoot);
+            var reportName = $"seal_test_sql_{Guid.NewGuid():N}.srex";
+            var reportPath = Path.Combine(personalRoot, reportName);
+            const string sql = "SELECT ProductName AS productname, UnitPrice AS unitprice, 2000 + CategoryID AS salesyear FROM Products";
+            string create(object columns, bool overwrite) => tool.Execute(new AIToolCall()
+            {
+                Name = tool.Name,
+                SecurityContext = user,
+                Arguments = System.Text.Json.JsonSerializer.Serialize(new { path = Path.Combine("Personal", reportName), display_name = "Test", source_guid = "52833575-11ae-4b7d-8b5e-0f9b29d1267a", sql, columns, overwrite })
+            });
+            try
+            {
+                //An unknown column or an invalid format: nothing is saved
+                var result = create(new[] { new { name = "NoColumn", title = "x", format = "N2" } }, false);
+                StringAssert.StartsWith(result, "Error:");
+                StringAssert.Contains(result, "'NoColumn'");
+                result = create(new[] { new { name = "UnitPrice", title = "x", format = "N2'+alert(1)" } }, false);
+                StringAssert.StartsWith(result, "Error: invalid format");
+                Assert.IsFalse(File.Exists(reportPath));
+
+                //Without columns: the report is created with the warnings
+                result = create(null, false);
+                StringAssert.StartsWith(result, "Created:", result);
+                StringAssert.Contains(result, "no title given", result);
+                StringAssert.Contains(result, "decimals are hidden", result);
+                StringAssert.Contains(result, "look like years", result);
+
+                //With the columns, as an array then as a JSON text: titles and formats applied, no warning
+                var columns = new[]
+                {
+                    new { name = "ProductName", title = "Nom du produit", format = (string)null },
+                    new { name = "UnitPrice", title = "Prix unitaire (€)", format = "N2" },
+                    new { name = "SalesYear", title = "Année", format = "0" },
+                };
+                foreach (var value in new object[] { columns, System.Text.Json.JsonSerializer.Serialize(columns) })
+                {
+                    result = create(value, true);
+                    StringAssert.StartsWith(result, "Created:", result);
+                    Assert.IsFalse(result.Contains("TEST WARNING") || result.Contains("TEST FAILED"), result);
+                    var elements = Report.LoadFromFile(reportPath, _repository).Models[0].Elements;
+                    CollectionAssert.AreEqual(new[] { "Nom du produit", "Prix unitaire (€)", "Année" }, elements.Select(i => i.DisplayNameEl).ToArray());
+                    CollectionAssert.AreEqual(new[] { "N2", "0" }, elements.Skip(1).Select(i => i.FormatEl).ToArray());
+                }
+            }
+            finally
+            {
+                if (File.Exists(reportPath)) File.Delete(reportPath);
+            }
+        }
     }
 }

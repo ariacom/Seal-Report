@@ -56,12 +56,17 @@ Follow these steps in order — do not skip the exploration steps.
 
 - Call `report_create_from_sql` with the validated `sql`, a clear `display_name`,
   the chosen `source_guid`, and a destination `path`.
+- **Always give `columns`**: for every column of the `SELECT`, a readable `title` in the user's language, with the unit
+  (`{"name": "MedianIncome", "title": "Median income (€)", "format": "N0"}`). The SQL aliases are never a title: several
+  databases return them in lower case (`medianincome`). A number is shown **without decimals by default**: give a
+  `format` to every rate, ratio, average or score (`N1`, `N2`), latitude or longitude (`N4`), and `0` to a year.
 - If the user did not specify a folder, ask or use the current working folder.
 - **The report exists only once `report_create_from_sql` has returned success in the current turn.**
   Never tell the user a report was created or saved, and never give a path, before that:
   validating the SQL creates nothing. If the call returns an error, fix it and call again, or report the error.
 - **Read the test execution** appended to the success message (the tool runs the saved report): `TEST FAILED` or a
-  timeout → fix the SQL and call again with `overwrite: true` before answering; `0 row(s)` → check the filter values,
+  timeout → fix the SQL and call again with `overwrite: true` before answering; a warning on the titles or the formats →
+  call again with `overwrite: true` and the corrected `columns` before answering; `0 row(s)` → check the filter values,
   or tell the user that nothing matches. If the row count differs from a figure already given in the conversation,
   explain the difference before concluding.
 - Report back the created report path (exactly as returned by the tool), the row count of the test and a one-line

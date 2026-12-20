@@ -23,6 +23,34 @@
     var keepColumnNames  = args.TryGetProperty("keep_column_names", out var kp)  && kp.GetBoolean();
     var overwrite        = args.TryGetProperty("overwrite",         out var op)  && op.GetBoolean();
     var noRecordLimit    = args.TryGetProperty("no_record_limit",   out var nlp) && nlp.ValueKind == JsonValueKind.True;
+    // Titles and formats of the columns, by normalized column name (a database may change the case of the aliases: PostgreSQL returns them in lower case)
+    string normalizeName(string name) => new string((name ?? "").Where(char.IsLetterOrDigit).ToArray()).ToLowerInvariant();
+    var columnTitles  = new System.Collections.Generic.Dictionary<string, string>();
+    var columnFormats = new System.Collections.Generic.Dictionary<string, string>();
+    var columnNames   = new System.Collections.Generic.Dictionary<string, string>();
+    if (args.TryGetProperty("columns", out var cp) && cp.ValueKind != JsonValueKind.Null)
+    {
+        try
+        {
+            // The columns may be given as an array or as a JSON text
+            var columns = cp.ValueKind == JsonValueKind.String ? JsonDocument.Parse(cp.GetString()).RootElement : cp;
+            foreach (var c in columns.EnumerateArray())
+            {
+                var name = c.GetProperty("name").GetString();
+                var key = normalizeName(name);
+                columnNames[key] = name;
+                if (c.TryGetProperty("title", out var tp) && !string.IsNullOrWhiteSpace(tp.GetString())) columnTitles[key] = tp.GetString().Trim();
+                if (c.TryGetProperty("format", out var fp) && !string.IsNullOrWhiteSpace(fp.GetString()))
+                {
+                    var format = fp.GetString().Trim();
+                    if (!System.Text.RegularExpressions.Regex.IsMatch(format, @"^[A-Za-z0-9#.,%:/ \-]{1,30}$"))
+                        { tool.ExecResult = $"Error: invalid format '{format}' for the column '{name}'. Use a .NET format string, e.g. N0, N1, N2, 0 (year or code, no thousand separator), P1, d, yyyy-MM. Put the unit in the title."; return; }
+                    columnFormats[key] = format;
+                }
+            }
+        }
+        catch (Exception ex) { tool.ExecResult = $"Error: invalid 'columns', an array of {{\"name\", \"title\", \"format\"}} is expected: {ex.Message}"; return; }
+    }
     // Reports created by the AI agent are limited by default
     const int defaultMaxNumberOfRecords = 5000;
 
@@ -97,6 +125,12 @@
         model.RefreshMetaTable(true);
         if (!noRecordLimit) model.MaxNumberOfRecords = defaultMaxNumberOfRecords;
 
+        if (!string.IsNullOrEmpty(model.Table.Error))
+            { tool.ExecResult = $"Error: the columns of the SQL cannot be read, nothing was saved: {model.Table.Error}"; return; }
+        var unknownColumns = columnNames.Where(i => !model.Table.Columns.Any(c => normalizeName(c.Name) == i.Key)).Select(i => i.Value).ToList();
+        if (unknownColumns.Count > 0)
+            { tool.ExecResult = $"Error: no column {string.Join(", ", unknownColumns.Select(i => $"'{i}'"))} in the result of the SQL, nothing was saved. Columns: {string.Join(", ", model.Table.Columns.Select(i => i.Name))}."; return; }
+
         //Add elements
         foreach (var col in model.Table.Columns)
         {
@@ -109,6 +143,14 @@
             element.Name = col.Name;
             element.PivotPosition = PivotPosition.Row;
             element.SetDefaults();
+            var key = normalizeName(col.Name);
+            if (columnTitles.TryGetValue(key, out var title)) element.DisplayNameEl = title;
+            if (columnFormats.TryGetValue(key, out var format))
+            {
+                // The format is kept only with the 'Custom' standard format
+                if (element.IsNumeric) { element.NumericStandardFormat = NumericStandardFormat.Custom; element.Format = format; }
+                else if (element.IsDateTime) { element.DateTimeStandardFormat = DateTimeStandardFormat.Custom; element.Format = format; }
+            }
             model.Elements.Add(element);
         }
 
@@ -164,6 +206,34 @@
                             test.Append(", first rows: " + sample?.ToJsonString());
                         }
                     }
+                    // Presentation of the columns: titles not given, decimals hidden by the default format, years with a thousand separator
+                    var noTitles = new System.Collections.Generic.List<string>();
+                    var noDecimals = new System.Collections.Generic.List<string>();
+                    var years = new System.Collections.Generic.List<string>();
+                    foreach (var m in testReport.ExecutionModels)
+                    {
+                        foreach (var e in m.Elements.Where(i => i.MetaColumn != null))
+                        {
+                            var key = normalizeName(e.MetaColumn.Name);
+                            if (!columnTitles.ContainsKey(key)) noTitles.Add($"{e.MetaColumn.Name} (shown as '{e.DisplayNameEl}')");
+                            if (!e.IsNumeric || columnFormats.ContainsKey(key) || m.ResultTable == null || !m.ResultTable.Columns.Contains(e.SQLColumnName)) continue;
+                            var values = new System.Collections.Generic.List<double>();
+                            foreach (System.Data.DataRow row in m.ResultTable.Rows)
+                                if (row[e.SQLColumnName] is IConvertible v && v is not DBNull && v is not string) values.Add(Convert.ToDouble(v));
+                            if (values.Count == 0) continue;
+                            if (values.Any(v => Math.Abs(v - Math.Round(v)) > 0.000001))
+                            {
+                                if (!(1.25).ToString(e.FormatEl, System.Globalization.CultureInfo.InvariantCulture).Contains('.')) noDecimals.Add(e.MetaColumn.Name);
+                            }
+                            else if (values.All(v => v >= 1900 && v <= 2100) && (2025d).ToString(e.FormatEl, System.Globalization.CultureInfo.InvariantCulture).Contains(',')) years.Add(e.MetaColumn.Name);
+                        }
+                    }
+                    if (noTitles.Count > 0)
+                        test.Append($"\r\nTEST WARNING: no title given for the column(s) {string.Join(", ", noTitles)}. Unless every title shown is readable for the user, call the tool again with overwrite=true and 'columns'.");
+                    if (noDecimals.Count > 0)
+                        test.Append($"\r\nTEST WARNING: the decimals are hidden, the values are shown rounded to the unit, for the column(s) {string.Join(", ", noDecimals)}. Call the tool again with overwrite=true and a format in 'columns' (e.g. N1 or N2 for a rate, N4 for a latitude or a longitude), or N0 if the rounding is wanted.");
+                    if (years.Count > 0)
+                        test.Append($"\r\nTEST WARNING: the column(s) {string.Join(", ", years)} look like years and are shown with a thousand separator. Call the tool again with overwrite=true and the format 0 in 'columns', or N0 if they are not years.");
                     if (noRow)
                         test.Append("\r\nTEST WARNING: the query returns no row. Check the filter values (spelling, case) with database_execute_query; if no row is really the expected answer, tell the user.");
                     var warnings = (testReport.ExecutionMessages ?? "").Split('\n').Select(l => l.Trim()).Where(l => l.Contains("Warning", StringComparison.OrdinalIgnoreCase)).Distinct().ToList();
