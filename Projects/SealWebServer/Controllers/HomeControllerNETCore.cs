@@ -95,28 +95,46 @@ namespace SealWebServer.Controllers
         }
 
 
+        /// <summary>
+        /// Removes the sessions without request since the timeout and logs out their users.
+        /// The requests run in parallel: every access to _sessions (and to the values of a session) is done under lock (_sessions),
+        /// every access to _sessionLastRequest under lock (_sessionLastRequest), the two locks are never nested.
+        /// </summary>
         void ClearSessions()
         {
             try
             {
-                var keys = _sessionLastRequest.Where(i => i.Value.AddMinutes(Startup.SessionTimeout) < DateTime.Now).ToList();
-
-                foreach (var key in keys)
+                List<string> keys;
+                var limit = DateTime.Now.AddMinutes(-Startup.SessionTimeout);
+                lock (_sessionLastRequest)
                 {
-                    //Session is over
-                    if (_sessions[key.Key].ContainsKey(SessionUser))
-                    {
-                        var user = _sessions[key.Key][SessionUser] as SecurityUser;
-                        if (user != null) user.Logout();
-                    }
+                    keys = _sessionLastRequest.Where(i => i.Value < limit).Select(i => i.Key).ToList();
+                    foreach (var key in keys) _sessionLastRequest.Remove(key);
+                }
 
-                    lock (_sessions)
+                var users = new List<SecurityUser>();
+                lock (_sessions)
+                {
+                    foreach (var key in keys)
                     {
-                        _sessions.Remove(key.Key);
+                        if (_sessions.TryGetValue(key, out var values))
+                        {
+                            if (values.TryGetValue(SessionUser, out var user) && user is SecurityUser securityUser) users.Add(securityUser);
+                            _sessions.Remove(key);
+                        }
                     }
-                    lock (_sessionLastRequest)
+                }
+
+                //Sessions are over: logout outside of the locks
+                foreach (var user in users)
+                {
+                    try
                     {
-                        _sessionLastRequest.Remove(key.Key);
+                        user.Logout();
+                    }
+                    catch (Exception ex)
+                    {
+                        Helper.WriteLogException("ClearSessions", ex);
                     }
                 }
             }
@@ -128,42 +146,65 @@ namespace SealWebServer.Controllers
 
         void CheckSession()
         {
-            if (!_sessions.ContainsKey(SessionKey))
+            var sessionKey = SessionKey;
+            bool isNew = false;
+            lock (_sessions)
             {
-                lock (_sessions)
+                if (!_sessions.ContainsKey(sessionKey))
                 {
-                    _sessions.Add(SessionKey, new Dictionary<string, object>());
+                    _sessions.Add(sessionKey, new Dictionary<string, object>());
+                    isNew = true;
                 }
-                lock (_sessionLastRequest)
-                {
-                    _sessionLastRequest.Add(SessionKey, DateTime.Now);
-                }
-                //Clear old sessions
-                ClearSessions();
             }
-            _sessionLastRequest[SessionKey] = DateTime.Now;
+            lock (_sessionLastRequest)
+            {
+                _sessionLastRequest[sessionKey] = DateTime.Now;
+            }
+            //Clear old sessions
+            if (isNew) ClearSessions();
+        }
+
+        /// <summary>
+        /// Values of the current session, created if the session was removed between CheckSession and the call. Must be called under lock (_sessions).
+        /// </summary>
+        Dictionary<string, object> currentSessionValues(string sessionKey)
+        {
+            if (!_sessions.TryGetValue(sessionKey, out var values))
+            {
+                values = new Dictionary<string, object>();
+                _sessions[sessionKey] = values;
+            }
+            return values;
         }
 
         void setSessionValue(string key, object value)
         {
             CheckSession();
-            _sessions[SessionKey][key] = value;
+            var sessionKey = SessionKey;
+            lock (_sessions)
+            {
+                currentSessionValues(sessionKey)[key] = value;
+            }
         }
 
         void clearSessionValue(string key)
         {
             CheckSession();
+            var sessionKey = SessionKey;
             lock (_sessions)
             {
-                if (_sessions[SessionKey].ContainsKey(key)) _sessions[SessionKey].Remove(key);
+                if (_sessions.TryGetValue(sessionKey, out var values)) values.Remove(key);
             }
         }
 
         object getSessionValue(string key)
         {
-
             CheckSession();
-            return _sessions[SessionKey].ContainsKey(key) ? _sessions[SessionKey][key] : null;
+            var sessionKey = SessionKey;
+            lock (_sessions)
+            {
+                return _sessions.TryGetValue(sessionKey, out var values) && values.TryGetValue(key, out var value) ? value : null;
+            }
         }
 
         private string getCookie(string name)
