@@ -174,7 +174,23 @@ namespace Seal.Helpers
         /// </summary>
         public static bool HasActiveHtml(string text)
         {
-            return !string.IsNullOrEmpty(text) && _activeHtmlRegex.IsMatch(text);
+            if (string.IsNullOrEmpty(text)) return false;
+            if (_activeHtmlRegex.IsMatch(text)) return true;
+            //A browser decodes the character references of an attribute (final ';' optional) and ignores the control characters of a URL scheme
+            return _scriptUrlRegex.IsMatch(_blankRegex.Replace(DecodeReferences(text), ""));
+        }
+
+        static string DecodeReferences(string text)
+        {
+            text = _characterReferenceRegex.Replace(text, m =>
+            {
+                var hexa = m.Groups[1].Success;
+                var digits = (hexa ? m.Groups[1].Value : m.Groups[2].Value).TrimStart('0');
+                if (digits.Length == 0 || digits.Length > 7) return "";
+                var code = Convert.ToInt32(digits, hexa ? 16 : 10);
+                return code < 0xFFFF && !char.IsSurrogate((char)code) ? ((char)code).ToString() : "";
+            });
+            return text.Replace("&colon;", ":").Replace("&Tab;", "").Replace("&NewLine;", "").Replace("&sol;", "/");
         }
 
         /// <summary>
@@ -225,7 +241,21 @@ namespace Seal.Helpers
         static readonly Regex _cssDeclarationRegex = new Regex(@"^-{0,2}[a-z][a-z0-9\-]*\s*:\s*[^;]+$", _options);
         static readonly Regex _cssForbiddenRegex = new Regex(@"url\s*\(|expression\s*\(|@import|javascript\s*:|behavior\s*:|-moz-binding|[<>{}\\""]", _options);
         static readonly Regex _classRegex = new Regex(@"^[\w\- ]+$", _options);
-        static readonly HashSet<string> _htmlParameters = new HashSet<string>() { "model_summary", "report_summary", "restrictions_header", "restrictions_footer" };
+        //text: text of the Free view
+        static readonly HashSet<string> _htmlParameters = new HashSet<string>() { "model_summary", "report_summary", "restrictions_header", "restrictions_footer", "text", "map_tile_attribution" };
+        //Script URL, in a text decoded and without blanks
+        static readonly Regex _scriptUrlRegex = new Regex(@"(javascript|vbscript|livescript):|data:text/html", _options);
+        static readonly Regex _characterReferenceRegex = new Regex(@"&#(?:x([0-9a-f]+)|([0-9]+));?", _options);
+        static readonly Regex _blankRegex = new Regex(@"[\s\p{C}]+", _options);
+        //Sort of a table: [column,'asc'] pairs. {LAST}: index of the last column or serie
+        static readonly Regex _sortRegex = new Regex(@"^\[\s*(\d+|\{LAST\}(-\d+)?)\s*,\s*(['""])(asc|desc)\3\s*\](\s*,\s*\[\s*(\d+|\{LAST\}(-\d+)?)\s*,\s*(['""])(asc|desc)\8\s*\])*$", _options);
+        static readonly Regex _seriesRegex = new Regex(@"^\s*(\d+|\{LAST\}(-\d+)?)(\s*;\s*(\d+|\{LAST\}(-\d+)?))*\s*$", _options);
+        //Zones of a gauge: [stop,color] pairs
+        static readonly Regex _gaugeColorsRegex = new Regex(@"^\[\s*\d*\.?\d+\s*,\s*(?<q>['""])(?<c>[^'""\\\r\n]*)\k<q>\s*\]$", _options);
+        static readonly Regex _gaugeSeparatorRegex = new Regex(@"(?<=\])\s*,\s*(?=\[)", _options);
+        //Identifier of a restriction, element, table...: the GUID of a restriction is a reference in the restriction expression
+        static readonly Regex _guidRegex = new Regex(@"^[\w\-]+$", RegexOptions.Compiled);
+        static readonly Regex _identifierRegex = new Regex(@"^[\p{L}_][\p{L}\p{N}_]*$", RegexOptions.Compiled);
 
         static string parseColors(string value, Regex itemRegex, Func<Match, string> format)
         {
@@ -262,6 +292,25 @@ namespace Seal.Helpers
             const string plainHint = "use a value of its list or a plain value (no quote, parenthesis, brace, angle bracket, equal sign, ampersand or backslash)";
 
             if (name == "additional_js") return "it is JavaScript";
+
+            if (name == "data_tables_sort_configuration")
+            {
+                return _sortRegex.IsMatch(value) ? null : "expected a list of [column,'asc'] or [column,'desc'], e.g. [0,'asc'],[{LAST},'desc']";
+            }
+
+            if (name == "chartjs_label_series" && _seriesRegex.IsMatch(value)) return null;
+
+            if (name == "gauge_colors")
+            {
+                var zones = _gaugeSeparatorRegex.Split(value.TrimEnd(',', ' ', '\r', '\n', '\t')).Select(i => _gaugeColorsRegex.Match(i.Trim())).ToList();
+                if (zones.Any(i => !i.Success || !_colorRegex.IsMatch(i.Groups["c"].Value.Trim()))) return "expected a list of [stop,color] pairs, e.g. [0.3,'#30B32D'],[1,'red'] (stop between 0 and 1, colors as CSS names, #hex, rgb/rgba/hsl/hsla)";
+                return null;
+            }
+
+            if (name.EndsWith("_color"))
+            {
+                return _colorRegex.IsMatch(value) ? null : $"expected a color (CSS name, #hex, rgb/rgba/hsl/hsla), or {plainHint}";
+            }
 
             if (name.EndsWith("_colors"))
             {
@@ -354,6 +403,26 @@ namespace Seal.Helpers
                 if (!string.IsNullOrEmpty(name) && Types.TryGetValue(name, out Type type) && (expected == null || expected.IsAssignableFrom(type))) return type;
             }
             return expected;
+        }
+
+        /// <summary>
+        /// True if the type attribute of the element replaces the expected class by another one: never written by Seal, and the rules of the expected class would not be applied (e.g. a column of a table typed as a ReportElement)
+        /// </summary>
+        static bool HasOtherType(XElement element, Type expected)
+        {
+            var xsiType = _xsiTypeNames.Select(i => element.Attribute(i)).FirstOrDefault(i => i != null)?.Value.Trim();
+            return !string.IsNullOrEmpty(xsiType) && xsiType != (expected?.Name ?? element.Name.LocalName);
+        }
+
+        static void VisitTyped(XElement element, Type expected, List<CodeItem> items, ReportCodeLevel inheritedLevel, SecurityUser user)
+        {
+            if (HasOtherType(element, expected))
+            {
+                var sb = new StringBuilder();
+                AppendCanonical(sb, element);
+                items.Add(new CodeItem() { Key = "Type|" + element.Name.LocalName + "\n" + sb.ToString(), Level = ReportCodeLevel.Scripts, Message = $"the type attribute of the element <{element.Name.LocalName}> is not accepted, remove it" });
+            }
+            Visit(element, ResolveType(element, expected), items, inheritedLevel, user);
         }
 
         /// <summary>
@@ -456,7 +525,11 @@ namespace Seal.Helpers
                     items.Add(new CodeItem() { Key = type.Name + "|\n" + sb.ToString(), Level = classAttribute.Level, Message = $"the {label} requires the {classAttribute.Level} level" });
                 }
                 if (typeof(ReportView).IsAssignableFrom(type)) VisitViewParameters(element, label, items, (string)element.Element("TemplateName"), "Parameters", user);
-                else if (typeof(ReportOutput).IsAssignableFrom(type)) VisitViewParameters(element, label, items, null, "ViewParameters", user);
+                else if (typeof(ReportOutput).IsAssignableFrom(type))
+                {
+                    VisitViewParameters(element, label, items, null, "ViewParameters", user);
+                    VisitOutput(element, label, items, user);
+                }
             }
 
             foreach (var child in element.Elements())
@@ -480,11 +553,11 @@ namespace Seal.Helpers
                     //List: each child element is an item
                     foreach (var subChild in child.Elements())
                     {
-                        if (subChild.HasElements) Visit(subChild, ResolveType(subChild, itemType), items, childLevel, user);
+                        if (subChild.HasElements) VisitTyped(subChild, itemType, items, childLevel, user);
                         else VisitText(subChild, null, null, label, items, childLevel);
                     }
                 }
-                else Visit(child, ResolveType(child, property.PropertyType), items, childLevel, user);
+                else VisitTyped(child, property.PropertyType, items, childLevel, user);
             }
         }
 
@@ -530,6 +603,50 @@ namespace Seal.Helpers
             }
         }
 
+        /// <summary>
+        /// Output of a report: the result must be generated in a folder the writer can edit, with his own identity (user name and groups). Anything else requires the Scripts level.
+        /// </summary>
+        static void VisitOutput(XElement element, string label, List<CodeItem> items, SecurityUser user)
+        {
+            void refuse(string name, string value, string reason) => items.Add(new CodeItem() { Key = "ReportOutput|" + name + "\n" + value, Level = ReportCodeLevel.Scripts, Message = $"the {name} of {label} requires the Scripts level: {reason}" });
+
+            var folderPath = Normalize((string)element.Element("FolderPath"));
+            if (folderPath != "" && IsLocalFolderOutput(((string)element.Element("OutputDeviceGUID") ?? "").Trim(), user) && !CanWriteFolder(folderPath, user))
+                refuse("FolderPath", folderPath, "expected an existing folder of the reports or your personal folder where you have the right to edit");
+
+            var userName = Normalize((string)element.Element("UserName"));
+            if (userName != "" && (user == null || (userName != user.Name && userName != user.WebUserName)))
+                refuse("UserName", userName, "the output can only be generated with your own user name");
+
+            var userGroups = Normalize((string)element.Element("UserGroups"));
+            if (userGroups != "" && userGroups.Split(';', '\n').Select(i => i.Trim()).Any(i => i != "" && (user == null || !user.SecurityGroups.Exists(j => j.Name == i))))
+                refuse("UserGroups", userGroups, "the output can only be generated with your own security groups");
+        }
+
+        //The folder of the other devices (file server, SharePoint, email) is not on this server. An unknown device is checked as a local folder.
+        static bool IsLocalFolderOutput(string deviceGUID, SecurityUser user)
+        {
+            try
+            {
+                var device = (user?.Security?.Repository ?? Repository.Instance).Devices.FirstOrDefault(i => i.GUID == deviceGUID);
+                return device == null || device is OutputFolderDevice;
+            }
+            catch { return true; }
+        }
+
+        static bool CanWriteFolder(string folderPath, SecurityUser user)
+        {
+            if (user == null) return false;
+            try
+            {
+                var repository = user.Security?.Repository ?? Repository.Instance;
+                var path = repository.ReplaceRepositoryKeyword(folderPath).Replace('\\', Path.DirectorySeparatorChar).Replace('/', Path.DirectorySeparatorChar);
+                if (!Path.IsPathFullyQualified(path)) return false;
+                return user.HasFolderRight(Path.TrimEndingDirectorySeparator(Path.GetFullPath(path)), (int)FolderRight.Edit);
+            }
+            catch { return false; }
+        }
+
         static void VisitText(XElement element, Type type, PropertyInfo property, string label, List<CodeItem> items, ReportCodeLevel inheritedLevel)
         {
             var text = Normalize(element.Value);
@@ -537,6 +654,9 @@ namespace Seal.Helpers
 
             var className = type?.Name ?? "";
             var propertyName = property?.Name ?? element.Name.LocalName;
+            //An option not set, or a table alias which is a plain identifier
+            if (inheritedLevel == ReportCodeLevel.Metadata && property?.PropertyType == typeof(bool) && (text == "false" || text == "0")) return;
+            if (inheritedLevel == ReportCodeLevel.Metadata && type == typeof(MetaTable) && propertyName == nameof(MetaTable.Alias) && _identifierRegex.IsMatch(text)) return;
             var level = ReportCodeLevel.Metadata;
             string message = null;
 
@@ -570,6 +690,13 @@ namespace Seal.Helpers
                     message = $"the {propertyName} expression of {label} requires the Sql level (only restriction references [GUID], AND, OR, NOT and parentheses are allowed at the Metadata level)";
                 }
                 text = _restrictionTokenRegex.Replace(text, "[]");
+            }
+
+            //A GUID is a reference used to replace texts in the restriction expressions: never another text
+            if (propertyName == "GUID" && level < ReportCodeLevel.Scripts && !_guidRegex.IsMatch(text))
+            {
+                level = ReportCodeLevel.Scripts;
+                message = $"the GUID of {label} is not valid (only letters, digits, '-' and '_')";
             }
 
             //A text starting with '@' is compiled as a Razor script

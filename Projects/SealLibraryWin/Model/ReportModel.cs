@@ -2187,6 +2187,17 @@ model.ResultTable = query2.CopyToDataTable2();
         }
 
         /// <summary>
+        /// Replaces the references [GUID] of a restriction expression by the SQL or the LINQ of the restrictions, in one pass: a value containing the reference of another restriction stays a plain text
+        /// </summary>
+        string replaceRestrictions(string expression, IEnumerable<ReportRestriction> restrictions)
+        {
+            var references = new Dictionary<string, ReportRestriction>();
+            foreach (var restriction in restrictions.Where(i => !string.IsNullOrEmpty(i.GUID))) references.TryAdd("[" + restriction.GUID + "]", restriction);
+            if (references.Count == 0) return expression;
+            return System.Text.RegularExpressions.Regex.Replace(expression, string.Join("|", references.Keys.Select(System.Text.RegularExpressions.Regex.Escape)), m => IsLINQ ? references[m.Value].LINQText : references[m.Value].SQLText);
+        }
+
+        /// <summary>
         /// Parse and replace Common Restrictions in SQL by their values
         /// </summary>
         public string ParseCommonRestrictions(string sql)
@@ -2317,6 +2328,16 @@ model.ResultTable = query2.CopyToDataTable2();
         }
 
         /// <summary>
+        /// Replaces the reference [GUID] of a lost restriction by a warning: the expression is inserted in the SQL or the LINQ script, so only the letters, digits and spaces of the name are kept
+        /// </summary>
+        static string replaceLostRestriction(string expression, ReportRestriction restriction)
+        {
+            if (string.IsNullOrEmpty(expression) || string.IsNullOrEmpty(restriction.GUID)) return expression;
+            var name = System.Text.RegularExpressions.Regex.Replace(restriction.Name ?? "", @"[^\w .]", " ").Trim();
+            return expression.Replace("[" + restriction.GUID + "]", "[(Warning) Restriction lost: " + name + "]");
+        }
+
+        /// <summary>
         /// Delete elements and restrictions with no source reference
         /// </summary>
         public void ClearLostElements()
@@ -2334,7 +2355,7 @@ model.ResultTable = query2.CopyToDataTable2();
                 if (string.IsNullOrWhiteSpace(Restriction)) Restrictions.RemoveAt(i);
                 else if (Restrictions[i].MetaColumn == null)
                 {
-                    if (Restriction != null) Restriction = Restriction.Replace(Restrictions[i].GUID, "(Warning) Restriction lost: " + Restrictions[i].Name);
+                    Restriction = replaceLostRestriction(Restriction, Restrictions[i]);
                     Restrictions.RemoveAt(i);
                 }
                 else if (!Restriction.Contains(Restrictions[i].GUID)) Restrictions.RemoveAt(i);
@@ -2345,7 +2366,7 @@ model.ResultTable = query2.CopyToDataTable2();
                 if (string.IsNullOrWhiteSpace(AggregateRestriction)) AggregateRestrictions.RemoveAt(i);
                 else if (AggregateRestrictions[i].MetaColumn == null)
                 {
-                    if (AggregateRestriction != null) AggregateRestriction = AggregateRestriction.Replace(AggregateRestrictions[i].GUID, "(Warning) Restriction lost: " + AggregateRestrictions[i].Name);
+                    AggregateRestriction = replaceLostRestriction(AggregateRestriction, AggregateRestrictions[i]);
                     AggregateRestrictions.RemoveAt(i);
                 }
                 else if (!AggregateRestriction.Contains(AggregateRestrictions[i].GUID)) AggregateRestrictions.RemoveAt(i);
@@ -2532,20 +2553,14 @@ model.ResultTable = query2.CopyToDataTable2();
 
                 //build restriction
                 RestrictionText = "";
-                foreach (ReportRestriction restriction in ExecutionRestrictions)
-                {
-                    execWhereClause = execWhereClause.Replace("[" + restriction.GUID + "]", IsLINQ ? restriction.LINQText : restriction.SQLText);
-                }
+                execWhereClause = new StringBuilder(replaceRestrictions(execWhereClause.ToString(), ExecutionRestrictions));
                 if (Report.CheckingExecution && !IsLINQ)
                 {
                     if (execWhereClause.ToString().Trim().Length == 0) execWhereClause.Append("1=0");
                     else execWhereClause.Append(" AND (1=0)");
                 }
 
-                foreach (ReportRestriction restriction in ExecutionAggregateRestrictions)
-                {
-                    execHavingClause = execHavingClause.Replace("[" + restriction.GUID + "]", IsLINQ ? restriction.LINQText : restriction.SQLText);
-                }
+                execHavingClause = new StringBuilder(replaceRestrictions(execHavingClause.ToString(), ExecutionAggregateRestrictions));
 
                 foreach (ReportRestriction restriction in ExecutionRestrictions.Union(ExecutionAggregateRestrictions).Union(ExecutionCommonRestrictions).OrderBy(i => i.DisplayOrderRE))
                 {
@@ -3104,7 +3119,7 @@ model.ResultTable = query2.CopyToDataTable2();
     metaTable.MongoStages.Add(
         new BsonDocument(
             ""$match"",
-            new BsonDocument({Helper.QuoteDouble(subTable.GetValue(MetaTable.ParameterNameMongoRestrictionOperator))},
+            new BsonDocument({Helper.QuoteCSharp(subTable.GetValue(MetaTable.ParameterNameMongoRestrictionOperator))},
                 new BsonArray {{
 {restrStr}                }}
     )));
@@ -3139,7 +3154,7 @@ model.ResultTable = query2.CopyToDataTable2();
                     {
                         foreach (var col in t.Columns)
                         {
-                            if (join.Clause.Contains(string.Format("{0}[{1}]", col.MetaTable.LINQResultName, Helper.QuoteDouble(col.Name))))
+                            if (join.Clause.Contains(string.Format("{0}[{1}]", col.MetaTable.LINQResultName, Helper.QuoteCSharp(col.Name))))
                             {
                                 colNames.Add(col.Name);
                             }
@@ -3155,7 +3170,7 @@ model.ResultTable = query2.CopyToDataTable2();
                     //check that the column is defined in the current table
                     if (!modelTable.Columns.Exists(i => i.Name == colName)) continue;
 
-                    elementStr += $"{{{Helper.QuoteDouble(colName)},1}},\r\n";
+                    elementStr += $"{{{Helper.QuoteCSharp(colName)},1}},\r\n";
                 }
 
                 if (!string.IsNullOrEmpty(elementStr))
@@ -3254,7 +3269,7 @@ model.ResultTable = query2.CopyToDataTable2();
                         {
                             foreach (var col in t.Columns)
                             {
-                                if (join.Clause.Contains(string.Format("{0}[{1}]", col.MetaTable.LINQResultName, Helper.QuoteDouble(col.Name))))
+                                if (join.Clause.Contains(string.Format("{0}[{1}]", col.MetaTable.LINQResultName, Helper.QuoteCSharp(col.Name))))
                                 {
                                     subModel.addHiddenElement(col.GUID);
                                 }

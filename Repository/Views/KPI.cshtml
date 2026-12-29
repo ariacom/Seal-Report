@@ -54,7 +54,7 @@
             }
             if (lastCell.Element != null && lastCell.Element.IsNumeric && !lastCell.IsTotal && lastCell.Value != null && lastCell.Element.PivotPosition == PivotPosition.Data && !lastCell.Element.DisplayNameEl.EndsWith(goalSuffix))
             {
-                if (table.BodyStartRow == 0) { headerValue = lastCell.Element.DisplayNameElTranslated; }
+                if (table.BodyStartRow == 0) { headerValue = Helper.ToHtml(lastCell.Element.DisplayNameElTranslated); }
                 else if (table.BodyStartRow == 1 || (table.BodyStartRow == 2 && !reportModel.ShowFirstLine)) { headerValue = table[0, col].HTMLValue; }
                 else { headerValue = table[1, col].HTMLValue; }
 

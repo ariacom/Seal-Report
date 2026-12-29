@@ -208,6 +208,44 @@ namespace Seal.Model
         static readonly System.Text.RegularExpressions.Regex _valueRegex = new System.Text.RegularExpressions.Regex(@"(?:GetValue|GetValueOrDefault)\(\s*""(\w+)""|GetValueIfNotEmpty\(\s*""[^""]*""\s*,\s*""(\w+)""");
         static readonly string[] _encodingFunctions = new string[] { "Helper.ToJS(", "Helper.ToHtml(", "Helper.AddAttribute(", "view.AddAttribute(", "view.GetHtmlValue(", "HttpUtility.HtmlEncode(", "HttpUtility.JavaScriptStringEncode(" };
 
+        static readonly System.Text.RegularExpressions.Regex _scriptRegex = new System.Text.RegularExpressions.Regex(@"<script\b.*?</script\s*>", System.Text.RegularExpressions.RegexOptions.Singleline | System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        //Razor expression of a script: @name... or @(...)
+        static readonly System.Text.RegularExpressions.Regex _scriptExpressionRegex = new System.Text.RegularExpressions.Regex(@"@(\w[\w.]*|\([^\r\n]*)");
+        static readonly System.Text.RegularExpressions.Regex _assignmentRegex = new System.Text.RegularExpressions.Regex(@"\b(\w+)\s*=(?!=)\s*([^;]*?\bGetValue(?:OrDefault)?\([^;]*);");
+        //Calls whose result does not contain the value of the parameter
+        static readonly string[] _testFunctions = new string[] { "string.IsNullOrEmpty(", "string.IsNullOrWhiteSpace(", "view.HasValue(" };
+
+        static void AddValueNames(string expression, HashSet<string> names)
+        {
+            foreach (System.Text.RegularExpressions.Match value in _valueRegex.Matches(expression)) names.Add(value.Groups[1].Success ? value.Groups[1].Value : value.Groups[2].Value);
+        }
+
+        /// <summary>
+        /// Text without the calls encoding or only testing a value
+        /// </summary>
+        static string RemoveEncodedCalls(string text)
+        {
+            foreach (var function in _encodingFunctions.Union(_testFunctions))
+            {
+                int index = 0;
+                while ((index = text.IndexOf(function, index)) >= 0)
+                {
+                    int depth = 1, end = index + function.Length;
+                    bool inString = false;
+                    for (; end < text.Length && depth > 0; end++)
+                    {
+                        var c = text[end];
+                        if (c == '"' && text[end - 1] != '\\') inString = !inString;
+                        else if (!inString && c == '(') depth++;
+                        else if (!inString && c == ')') depth--;
+                    }
+                    if (depth > 0) break;
+                    text = text.Remove(index, end - index).Insert(index, "\"\"");
+                }
+            }
+            return text;
+        }
+
         /// <summary>
         /// Expressions of the @Raw(...) calls of a template text, except those entirely encoded (e.g. Raw(Helper.ToJS(...)))
         /// </summary>
@@ -233,7 +271,8 @@ namespace Seal.Model
         }
 
         /// <summary>
-        /// Names of the parameters whose value is rendered without encoding by the template or its partial templates (e.g. @Raw(view.GetValue("chartjs_colors")) in a script),
+        /// Names of the parameters whose value is rendered without encoding by the template or its partial templates (e.g. @Raw(view.GetValue("chartjs_colors")) in a script, directly or with a variable),
+        /// of the parameters written in a script without Helper.ToJS (the HTML encoding of @ does not protect a script),
         /// and of the parameters declared with a <see cref="Parameter.CodeLevel"/>: a value written by a web user or an AI Agent is code (see <see cref="ReportCodeGuard"/>).
         /// </summary>
         public HashSet<string> RawParameterNames
@@ -248,12 +287,17 @@ namespace Seal.Model
                     if (SharedPartialTemplates != null) paths.AddRange(SharedPartialTemplates.Select(i => GetPartialTemplatePath(i)));
                     foreach (var path in paths.Where(i => !string.IsNullOrEmpty(i) && File.Exists(i)).Distinct())
                     {
-                        foreach (var expression in GetRawExpressions(File.ReadAllText(path)))
+                        var text = File.ReadAllText(path);
+                        var scripts = _scriptRegex.Matches(text).Select(i => RemoveEncodedCalls(i.Value)).ToList();
+                        var expressions = GetRawExpressions(text).Select(RemoveEncodedCalls).ToList();
+                        foreach (var expression in expressions.Union(scripts)) AddValueNames(expression, result);
+
+                        //Variables set from a parameter, then rendered without encoding
+                        expressions.AddRange(scripts.SelectMany(i => _scriptExpressionRegex.Matches(i).Select(j => j.Value)));
+                        foreach (System.Text.RegularExpressions.Match assignment in _assignmentRegex.Matches(text))
                         {
-                            foreach (System.Text.RegularExpressions.Match value in _valueRegex.Matches(expression))
-                            {
-                                result.Add(value.Groups[1].Success ? value.Groups[1].Value : value.Groups[2].Value);
-                            }
+                            var variable = new System.Text.RegularExpressions.Regex(@"(?<![\w.""])" + assignment.Groups[1].Value + @"\b");
+                            if (expressions.Any(i => variable.IsMatch(i))) AddValueNames(RemoveEncodedCalls(assignment.Groups[2].Value), result);
                         }
                     }
                     foreach (var parameter in Parameters.Where(i => i.CodeLevel > ReportCodeLevel.Metadata)) result.Add(parameter.Name);

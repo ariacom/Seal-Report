@@ -4,6 +4,7 @@
 //
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Seal.AI;
+using Seal.Helpers;
 using Seal.Model;
 using System;
 using System.Collections.Generic;
@@ -251,6 +252,42 @@ namespace Test
             finally
             {
                 if (File.Exists(reportPath)) File.Delete(reportPath);
+            }
+        }
+
+        [TestMethod]
+        public void ScheduleToolChecksTheReportCode()
+        {
+            //A name starting with '@' is a Razor script: refused below the Scripts level, before any task is created
+            var tool = _repository.AIConfiguration.AITools.First(t => t.Name == "report_configure_schedule");
+            var group = (SecurityGroup)Helper.Clone(_repository.Security.Groups.First(g => g.Name == "Developers"));
+            group.ReportCodeLevel = ReportCodeLevel.Metadata;
+            var user = new SecurityUser(_repository.Security) { WebUserName = "test_schedule" };
+            user.SecurityGroups.Add(group);
+            user.SetFolders();
+            var personalRoot = _repository.GetPersonalFolder(user);
+            Directory.CreateDirectory(personalRoot);
+            var reportName = $"seal_test_schedule_{Guid.NewGuid():N}.srex";
+            var reportPath = Path.Combine(personalRoot, reportName);
+            //A schedule of the report, with its own GUID: the schedule of the sample is not concerned
+            var scheduleGUID = Guid.NewGuid().ToString();
+            File.WriteAllText(reportPath, File.ReadAllText(Path.Combine(_repository.ReportsFolder, "Samples", "07-Outputs and schedules.srex")).Replace("d1c18793-8af6-4099-8aee-1243297b7739", scheduleGUID));
+            try
+            {
+                var before = File.ReadAllText(reportPath);
+                var result = tool.Execute(new AIToolCall()
+                {
+                    Name = tool.Name,
+                    SecurityContext = user,
+                    Arguments = System.Text.Json.JsonSerializer.Serialize(new { path = reportName, type = "daily", start_datetime = "2030-01-01T07:00:00", schedule_guid = scheduleGUID, schedule_name = "@{ }" })
+                });
+                StringAssert.Contains(result, "requires the Scripts level");
+                Assert.AreEqual(before, File.ReadAllText(reportPath));
+            }
+            finally
+            {
+                File.Delete(reportPath);
+                if (!Directory.EnumerateFileSystemEntries(personalRoot).Any()) Directory.Delete(personalRoot);
             }
         }
     }

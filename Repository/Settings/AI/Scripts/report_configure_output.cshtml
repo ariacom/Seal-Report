@@ -67,9 +67,11 @@
         var report = Report.LoadFromFile(fullPath, repo, false);
         var savedXml = report.GetXml(); // content already saved, accepted by the report code level check
         // Saves the report after the check of the report code level of the user and the agent (e.g. an email body starting with '@' is a Razor script)
+        string checkedFolder = null;
         bool SaveChecked()
         {
-            var codeError = tool.CheckReportCode(report.GetXml(), savedXml, fullPath);
+            // The folder of a folder output has been checked by this tool (it may not exist yet)
+            var codeError = tool.CheckReportCode(report.GetXml(), savedXml, fullPath, checkedFolder != null ? new[] { checkedFolder } : null);
             if (codeError != null) { tool.ExecResult = codeError; return false; }
             report.SaveToFile();
             return true;
@@ -278,6 +280,7 @@
                 resolvedFolderPath = folderPath;
             }
             output.FolderPath = resolvedFolderPath;
+            checkedFolder = resolvedFolderPath;
         }
 
         if (!string.IsNullOrEmpty(fileName)) output.FileName = fileName;

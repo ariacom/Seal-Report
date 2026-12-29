@@ -528,8 +528,8 @@ namespace Seal.Model
     }
 }
 ";
-                result.Script = result.Script.Replace("TableName", Helper.QuoteDouble(column.MetaTable.Name));
-                result.Script = result.Script.Replace("ColumnName", Helper.QuoteDouble(column.Name));
+                result.Script = result.Script.Replace("TableName", Helper.QuoteCSharp(column.MetaTable.Name));
+                result.Script = result.Script.Replace("ColumnName", Helper.QuoteCSharp(column.Name));
             }
             result.RefreshEnum();
             return result;

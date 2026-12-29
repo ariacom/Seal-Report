@@ -261,8 +261,9 @@ namespace Test
                 foreach (var xml in new[] { task(ns, "", ""), task(ns, "f:type='Parameter'", ""), task(ns, "", "f:type='Parameter'"), task(ns, "f:type='Parameter'", "f:type='Parameter'") })
                 {
                     var messages = ReportCodeGuard.Check(xml, null, ReportCodeLevel.Sql);
-                    Assert.HasCount(1, messages, xml);
-                    StringAssert.Contains(messages[0], "task 'a' requires the Scripts level");
+                    //A type attribute read by the loader is also refused by itself
+                    Assert.HasCount(ns == XsiNamespace && xml.Contains("<ReportTask f:type") ? 2 : 1, messages, xml);
+                    Assert.IsTrue(messages.Any(i => i.Contains("task 'a' requires the Scripts level")), xml);
                 }
             }
             //The loader reads the task: the attribute of another namespace is ignored
@@ -341,6 +342,151 @@ namespace Test
             var text = Seal.AI.AIReportWriter.ToXmlText(doc);
             StringAssert.StartsWith(text, "<?xml version=\"1.0\" encoding=\"utf-8\"?>");
             Assert.DoesNotContain("hz-gb-2312", text);
+        }
+
+        /// <summary>
+        /// A type attribute replacing the class of an element is refused: the name of a table column is SQL, not the name of a ReportElement.
+        /// </summary>
+        [TestMethod]
+        public void OtherTypeIsRefused()
+        {
+            string xml(string type) => $"<Report xmlns:xsi='{XsiNamespace}'><GUID>r</GUID><Sources><ReportSource><GUID>s</GUID><MetaData><Tables><MetaTable><GUID>t</GUID><Name>T</Name><Columns><MetaColumn {type}><GUID>c</GUID><Name>(select 1)</Name></MetaColumn></Columns></MetaTable></Tables></MetaData></ReportSource></Sources></Report>";
+            foreach (var type in new[] { "", "xsi:type='MetaColumn'", "xsi:type='ReportElement'", "xsi:type='ReportRestriction'" }) Assert.IsNotEmpty(ReportCodeGuard.Check(xml(type), null, ReportCodeLevel.Metadata), type);
+            Assert.IsEmpty(ReportCodeGuard.Check(xml(""), null, ReportCodeLevel.Sql));
+            Assert.IsEmpty(ReportCodeGuard.Check(xml("xsi:type='MetaColumn'"), null, ReportCodeLevel.Sql));
+            Assert.IsNotEmpty(ReportCodeGuard.Check(xml("xsi:type='ReportElement'"), null, ReportCodeLevel.Sql));
+        }
+
+        /// <summary>
+        /// The result of an output is generated in a folder the writer can edit and with his own identity.
+        /// </summary>
+        [TestMethod]
+        public void OutputFolderAndIdentity()
+        {
+            var repository = Repository.Create();
+            var security = new SealSecurity() { Repository = repository };
+            var group = new SecurityGroup() { Name = "Mine" };
+            group.Folders.Add(new SecurityFolder() { Path = "\\", FolderRight = FolderRight.Execute });
+            group.Folders.Add(new SecurityFolder() { Path = "\\Samples", FolderRight = FolderRight.Edit });
+            security.Groups.Add(group);
+            security.Groups.Add(new SecurityGroup() { Name = "Other" });
+            var user = new SecurityUser(security) { Name = "me", WebUserName = "me@test" };
+            user.AddSecurityGroup("Mine");
+            user.SetFolders();
+
+            string output(string content) => $"<Report><Outputs><ReportOutput><GUID>o</GUID><Name>o</Name>{content}</ReportOutput></Outputs></Report>";
+            List<string> check(string content, string existing = null) => ReportCodeGuard.Check(output(content), existing, ReportCodeLevel.Sql, null, user);
+
+            foreach (var accepted in new[] { "", "<FolderPath></FolderPath>", "<FolderPath>%SEALREPORTSREPOSITORY%\\Samples</FolderPath>", "<FolderPath>%SEALREPOSITORY%\\Reports\\Samples</FolderPath>",
+                "<UserName>me</UserName>", "<UserName>me@test</UserName>", "<UserGroups>Mine</UserGroups>", "<UserGroups>Mine;\nMine</UserGroups>" })
+                Assert.IsEmpty(check(accepted), accepted);
+            foreach (var refused in new[] { "<FolderPath>C:\\anywhere</FolderPath>", "<FolderPath>/etc</FolderPath>", "<FolderPath>relative</FolderPath>", "<FolderPath>%SEALREPORTSREPOSITORY%</FolderPath>",
+                "<FolderPath>%SEALREPORTSREPOSITORY%\\Samples\\..\\..\\Settings</FolderPath>", "<FolderPath>%SEALREPOSITORY%\\Settings</FolderPath>",
+                "<UserName>admin</UserName>", "<UserGroups>Other</UserGroups>", "<UserGroups>Mine;Other</UserGroups>" })
+            {
+                Assert.HasCount(1, check(refused), refused);
+                //Content already saved
+                Assert.IsEmpty(check(refused, output(refused)), refused);
+                Assert.IsEmpty(ReportCodeGuard.Check(output(refused), null, ReportCodeLevel.Scripts, null, user));
+            }
+            //The folder of a file server is not a local folder
+            var device = new OutputFileServerDevice() { GUID = "ftp" };
+            repository.Devices.Add(device);
+            Assert.IsEmpty(check("<OutputDeviceGUID>ftp</OutputDeviceGUID><FolderPath>/exports</FolderPath>"));
+        }
+
+        [TestMethod]
+        public void GuidIsAReference()
+        {
+            string xml(string guid) => $"<Report><Models><ReportModel><GUID>m</GUID><Restrictions><ReportRestriction><GUID>{guid}</GUID><Name>a</Name></ReportRestriction></Restrictions></ReportModel></Models></Report>";
+            foreach (var guid in new[] { "r1", "restr_1-a", Guid.NewGuid().ToString() }) Assert.IsEmpty(ReportCodeGuard.Check(xml(guid), null, ReportCodeLevel.Metadata), guid);
+            foreach (var guid in new[] { "(Warning) Restriction lost: x", "a b", "1=1", "x]" })
+            {
+                Assert.HasCount(1, ReportCodeGuard.Check(xml(guid), null, ReportCodeLevel.Sql), guid);
+                Assert.IsEmpty(ReportCodeGuard.Check(xml(guid), xml(guid), ReportCodeLevel.Metadata), guid);
+            }
+        }
+
+        [TestMethod]
+        public void NameAndAliasOfATableAreSql()
+        {
+            string xml(string content) => $"<Report><Sources><ReportSource><GUID>s</GUID><MetaData><Tables><MetaTable><GUID>t</GUID>{content}</MetaTable></Tables></MetaData></ReportSource></Sources></Report>";
+            Assert.IsEmpty(ReportCodeGuard.Check(xml("<Alias>SealMasterTable</Alias>"), null, ReportCodeLevel.Metadata));
+            var user = new SecurityUser(new SealSecurity());
+            user.CheckSql = (sql, isStatement) => sql.Contains("secret") ? "not allowed" : null;
+            foreach (var content in new[] { "<Name>(SELECT a FROM secret) t</Name>", "<Alias>t, secret</Alias>" })
+            {
+                Assert.IsNotEmpty(ReportCodeGuard.Check(xml(content), null, ReportCodeLevel.Metadata), content);
+                Assert.IsEmpty(ReportCodeGuard.Check(xml(content), null, ReportCodeLevel.Sql), content);
+                var messages = ReportCodeGuard.Check(xml(content), null, ReportCodeLevel.Sql, null, user);
+                Assert.HasCount(1, messages, content);
+                StringAssert.Contains(messages[0], "not allowed");
+            }
+            Assert.IsEmpty(ReportCodeGuard.Check(xml("<Name>dbo.products</Name>"), null, ReportCodeLevel.Sql, null, user));
+        }
+
+        [TestMethod]
+        public void ContainsHtmlRequiresScripts()
+        {
+            string xml(string value) => $"<Report><Models><ReportModel><GUID>m</GUID><Elements><ReportElement><GUID>e</GUID><Name>a</Name><ContainsHtml>{value}</ContainsHtml></ReportElement></Elements></ReportModel></Models></Report>";
+            Assert.IsEmpty(ReportCodeGuard.Check(xml("false"), null, ReportCodeLevel.Metadata));
+            foreach (var value in new[] { "true", "1" })
+            {
+                Assert.HasCount(1, ReportCodeGuard.Check(xml(value), null, ReportCodeLevel.Sql));
+                Assert.IsEmpty(ReportCodeGuard.Check(xml(value), xml(value), ReportCodeLevel.Metadata));
+            }
+        }
+
+        [TestMethod]
+        public void ActiveHtmlIsDecoded()
+        {
+            foreach (var active in new[] { "java&#115;cript:alert(1)", "java&#x73;cript:alert(1)", "java&#x0000073;cript:alert(1)", "java&#115cript:alert(1)", "java\tscript:alert(1)", "java&#9;script:alert(1)", "java&Tab;script:alert(1)", "javascript&colon;alert(1)", "&#1;javascript:alert(1)" })
+                Assert.IsTrue(ReportCodeGuard.HasActiveHtml($"<a href=\"{active}\">x</a>"), active);
+            foreach (var text in new[] { "<a href=\"https://sealreport.org?a=1&amp;b=2\">x</a>", "Prix &#8364; : <b>10&nbsp;%</b>", "Script: a &colon; b", null, "" })
+                Assert.IsFalse(ReportCodeGuard.HasActiveHtml(text), text);
+        }
+
+        /// <summary>
+        /// GetNumericValue returns 0 for a parameter having a list of values: such a parameter cannot be rendered with it.
+        /// </summary>
+        [TestMethod]
+        public void NumericValuesOfTheViewsAreNumericParameters()
+        {
+            var repository = Repository.Create();
+            foreach (var template in RepositoryServer.ViewTemplates.Where(i => i.Name.StartsWith("Data Table") || i.Name == "Chart JS"))
+            {
+                if (!File.Exists(template.FilePath)) continue;
+                foreach (Match match in Regex.Matches(File.ReadAllText(template.FilePath), @": @view\.GetNumericValue\(""(\w+)""\)"))
+                {
+                    var parameter = template.Parameters.FirstOrDefault(i => i.Name == match.Groups[1].Value);
+                    if (parameter != null) Assert.AreEqual(ViewParameterType.Numeric, parameter.Type, parameter.Name);
+                }
+            }
+        }
+
+        [TestMethod]
+        public void ViewParametersWrittenInAScript()
+        {
+            var resolver = ReportCodeGuard.ViewTemplateResolver;
+            try
+            {
+                Repository.Create();
+                ReportCodeGuard.ViewTemplateResolver = name => RepositoryServer.ViewTemplates.FirstOrDefault(i => i.Name == name && i.Parameters.Count > 0);
+                string view(string template, string name, string value) => $"<Report><Views><ReportView><GUID>v</GUID><Name>v</Name><TemplateName>{template}</TemplateName><Parameters><Parameter><Name>{name}</Name><Value>{System.Security.SecurityElement.Escape(value)}</Value></Parameter></Parameters></ReportView></Views></Report>";
+                var code = "1}});alert(1);({a:{b:1";
+                foreach (var item in new[] { "Gauge|gauge_options", "Gauge|gauge_colors", "Gauge|gauge_min", "Map|map_options", "Data Table|data_tables_sort_configuration", "Data Table|data_tables_fixcolleft", "Data Table|data_tables_fixcolright",
+                    "Chart JS|chartjs_padding", "Chart JS|chartjs_label_threshold", "Chart JS|chartjs_label_series", "Chart JS|chartjs_label_color", "Chart Plotly|plotly_pie_hole", "Chart Echarts|echarts_pie_radius" })
+                    Assert.HasCount(1, ReportCodeGuard.Check(view(item.Split('|')[0], item.Split('|')[1], code), null, ReportCodeLevel.Sql), item);
+                Assert.HasCount(1, ReportCodeGuard.Check(view("Free", "text", "<img src=x onerror=alert(1)>"), null, ReportCodeLevel.Sql));
+                Assert.HasCount(1, ReportCodeGuard.Check(view("Gauge", "gauge_colors", "[0.5,'red'],[1,alert(1)]"), null, ReportCodeLevel.Sql));
+                Assert.HasCount(1, ReportCodeGuard.Check(view("Data Table", "data_tables_sort_configuration", "[0,'asc'],[alert(1),'asc']"), null, ReportCodeLevel.Sql));
+
+                //Usual values, accepted at any level
+                foreach (var item in new[] { "Gauge|gauge_colors|[0.5,'#a9d70b'],\n[0.75,'#f9c802'],\n[1,'#ff0000']\n", "Gauge|gauge_min|-10", "Data Table|data_tables_sort_configuration|[3,'desc'],[{LAST}-1,'asc']", "Data Table|data_tables_fixcolleft|1",
+                    "Chart JS|chartjs_padding|left:0, right:10, top:0, bottom:0", "Chart JS|chartjs_label_series|1;{LAST}", "Chart JS|chartjs_label_color|rgba(0,0,0,0.5)", "Chart Plotly|plotly_pie_hole|0.4", "Chart Echarts|echarts_pie_radius|40%,70%", "Free|text|<p class=\"small\">Source: <b>INSEE</b></p>" })
+                    Assert.IsEmpty(ReportCodeGuard.Check(view(item.Split('|')[0], item.Split('|')[1], item.Split('|')[2]), null, ReportCodeLevel.Metadata), item);
+            }
+            finally { ReportCodeGuard.ViewTemplateResolver = resolver; }
         }
     }
 }

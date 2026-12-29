@@ -7,7 +7,7 @@
     var table = view.Model.Pages.FirstOrDefault()?.DataTable;
 
     if (table == null || table.RowCount < 2) return;
-    var title = view.GetValue("card_title");
+    var title = Helper.ToHtml(view.GetValue("card_title"));
 
     int titleColumn = view.GetNumericValue("title_column")-1;
     var columnCount = Math.Min(view.GetNumericValue("card_columns"), table.ColumnCount);

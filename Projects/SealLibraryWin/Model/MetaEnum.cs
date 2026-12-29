@@ -568,7 +568,7 @@ namespace Seal.Model
                 {
                     var finalSQL = RazorHelper.CompileExecute(SqlDisplay, this);
                     //The filter is typed by the end user and inserted in a string literal (e.g. LIKE '%{EnumFilter}%'): escape it to prevent SQL injection
-                    if (HasDynamicDisplay) finalSQL = finalSQL.Replace(Repository.EnumFilterKeyword + "}", Helper.EscapeSQLStringLiteral(filter, _source.Connection != null ? _source.Connection.DatabaseType : DatabaseType.Standard));
+                    if (HasDynamicDisplay) finalSQL = finalSQL.Replace(Repository.EnumFilterKeyword + "}", Helper.EscapeSQLStringLiteral(Helper.NeutralizeKeywords(filter), _source.Connection != null ? _source.Connection.DatabaseType : DatabaseType.Standard));
                     if (HasDynamicDisplay && dependencies != null)
                     {
                         foreach (var d in dependencies.Keys)
@@ -590,7 +590,7 @@ namespace Seal.Model
             {
                 var finalScript = ScriptDisplay;
                 //The filter is typed by the end user and compiled in the script: a C# verbatim literal cannot be escaped with a backslash (unlike "..." built by QuoteDouble)
-                if (HasDynamicDisplay) finalScript = finalScript.Replace(Repository.EnumFilterKeyword + "}", Helper.ToCSharpVerbatimLiteral(filter));
+                if (HasDynamicDisplay) finalScript = finalScript.Replace(Repository.EnumFilterKeyword + "}", Helper.ToCSharpVerbatimLiteral(Helper.NeutralizeKeywords(filter)));
                 if (HasDynamicDisplay && dependencies != null)
                 {
                     foreach (var d in dependencies.Keys)
@@ -873,7 +873,7 @@ namespace Seal.Model
                         const int batchSize = 1000;
                         for (int start = 0; start < missing.Count; start += batchSize)
                         {
-                            var idList = string.Join(",", missing.Skip(start).Take(batchSize).Select(i => "'" + Helper.EscapeSQLStringLiteral(i, databaseType) + "'"));
+                            var idList = string.Join(",", missing.Skip(start).Take(batchSize).Select(i => "'" + Helper.EscapeSQLStringLiteral(Helper.NeutralizeKeywords(i), databaseType) + "'"));
                             var finalSQL = Helper.ClearAllSQLKeywords(sqlSelected.Replace(Repository.EnumSelectedKeyword + "}", idList));
                             found.AddRange(getValues(connection, finalSQL));
                         }

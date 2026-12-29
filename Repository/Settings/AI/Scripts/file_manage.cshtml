@@ -102,7 +102,7 @@
         // Extensions of the normalized paths: on Windows, trailing dots and spaces of a file name are removed when the file is written
         if (Path.GetFullPath(destFull).EndsWith(reportExtension, StringComparison.OrdinalIgnoreCase) && !Path.GetFullPath(sourceFull).EndsWith(reportExtension, StringComparison.OrdinalIgnoreCase))
         {
-            var codeError = tool.CheckReportCode(File.ReadAllText(sourceFull), null, destFull);
+            var codeError = tool.CheckReportFile(File.ReadAllBytes(sourceFull), destFull);
             if (codeError != null) { tool.ExecResult = codeError; return; }
         }
 

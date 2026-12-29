@@ -1563,7 +1563,7 @@ namespace Seal.Model
                     foreach (string enumValue in EnumValues)
                     {
                         //A numeric enum value is inserted as is only if it is a number, otherwise it is quoted as a string literal
-                        Helper.AddValue(ref result, ",", type == ColumnType.Numeric && Helper.ValidateNumeric(enumValue, out _) ? enumValue : Helper.QuoteSQLStringLiteral(enumValue, SQLDatabaseType));
+                        Helper.AddValue(ref result, ",", type == ColumnType.Numeric && Helper.ValidateNumeric(enumValue, out _) ? enumValue : Helper.QuoteSQLStringLiteral(Helper.NeutralizeKeywords(enumValue), SQLDatabaseType));
                     }
                 }
                 return result;
@@ -1584,7 +1584,7 @@ namespace Seal.Model
                     if (EnumValues.Count == 0) result = "\"\"";
                     foreach (string enumValue in EnumValues)
                     {
-                        Helper.AddValue(ref result, ",", Helper.QuoteDouble(enumValue));
+                        Helper.AddValue(ref result, ",", Helper.QuoteCSharp(Helper.NeutralizeKeywords(enumValue)));
                     }
                     result = string.Format("new List<string>(){{{0}}}", result);
                 }
@@ -1602,6 +1602,7 @@ namespace Seal.Model
 
         string GetSQLValue(string value, DateTime date, Operator op)
         {
+            value = Helper.NeutralizeKeywords(value);
             string result = "";
             if (IsNumeric)
             {
@@ -1658,7 +1659,7 @@ namespace Seal.Model
                         for (int i = 0; i < value2.Length; i++)
                         {
                             string unicode = BitConverter.ToString(Encoding.Unicode.GetBytes(value2[i].ToString())).Replace("-", "");
-                            result += Path.DirectorySeparatorChar + unicode.Substring(2, 2) + unicode.Substring(0, 2);
+                            result += "\\" + unicode.Substring(2, 2) + unicode.Substring(0, 2);
                         }
                         result = "UNISTR(" + Helper.QuoteSingle(result) + ")";
                     }
@@ -2082,11 +2083,11 @@ namespace Seal.Model
             if (_operator == Operator.IsNull || _operator == Operator.IsNotNull)
             {
                 //Not or Not Null
-                _MongoText += $"new BsonDocument({Helper.QuoteDouble(colName)}, new BsonDocument(\"${(_operator == Operator.IsNull ? "eq" : "ne")}\", BsonNull.Value)),\r\n";
+                _MongoText += $"new BsonDocument({Helper.QuoteCSharp(colName)}, new BsonDocument(\"${(_operator == Operator.IsNull ? "eq" : "ne")}\", BsonNull.Value)),\r\n";
             }
             else if (_operator == Operator.IsEmpty || _operator == Operator.IsNotEmpty)
             {
-                _MongoText += $"new BsonDocument({Helper.QuoteDouble(colName)}, new BsonDocument(\"${(_operator == Operator.IsEmpty ? "eq" : "ne")}\", \"\")),\r\n";
+                _MongoText += $"new BsonDocument({Helper.QuoteCSharp(colName)}, new BsonDocument(\"${(_operator == Operator.IsEmpty ? "eq" : "ne")}\", \"\")),\r\n";
             }
             else
             {
@@ -2103,16 +2104,16 @@ namespace Seal.Model
                 if (_operator == Operator.Between || _operator == Operator.NotBetween)
                 {
                     _MongoText += $"new BsonDocument(\"${(_operator == Operator.NotBetween ? "or" : "and")}\", new BsonArray {{";
-                    _MongoText += $"new BsonDocument({Helper.QuoteDouble(colName)}, new BsonDocument(\"${(_operator == Operator.NotBetween ? "lt" : "gte")}\", ";
+                    _MongoText += $"new BsonDocument({Helper.QuoteCSharp(colName)}, new BsonDocument(\"${(_operator == Operator.NotBetween ? "lt" : "gte")}\", ";
                     _MongoText += GetMongoValue(Value1, FinalDate1, _operator);
                     _MongoText += ")),";
-                    _MongoText += $"new BsonDocument({Helper.QuoteDouble(colName)}, new BsonDocument(\"${(_operator == Operator.NotBetween ? "gt" : "lte")}\", ";
+                    _MongoText += $"new BsonDocument({Helper.QuoteCSharp(colName)}, new BsonDocument(\"${(_operator == Operator.NotBetween ? "gt" : "lte")}\", ";
                     _MongoText += GetMongoValue(Value2, FinalDate2, _operator);
                     _MongoText += "))}),\r\n";
                 }
                 else if (_operator == Operator.Equal || _operator == Operator.NotEqual || IsContainOperator || _operator == Operator.StartsWith || _operator == Operator.EndsWith)
                 {
-                    _MongoText += string.Format("new BsonDocument({0}, new BsonDocument(\"{1}\", new BsonArray {{", Helper.QuoteDouble(colName), MongoOperator);
+                    _MongoText += string.Format("new BsonDocument({0}, new BsonDocument(\"{1}\", new BsonArray {{", Helper.QuoteCSharp(colName), MongoOperator);
                     if (IsEnum)
                     {
                         foreach (var ev in EnumValues)
@@ -2132,7 +2133,7 @@ namespace Seal.Model
                 }
                 else
                 {
-                    _MongoText += string.Format("new BsonDocument({0}, new BsonDocument(\"{1}\", ", Helper.QuoteDouble(colName), MongoOperator);
+                    _MongoText += string.Format("new BsonDocument({0}, new BsonDocument(\"{1}\", ", Helper.QuoteCSharp(colName), MongoOperator);
                     _MongoText += GetMongoValue(Value1, FinalDate1, _operator);
                     _MongoText += ")),\r\n";
                 }

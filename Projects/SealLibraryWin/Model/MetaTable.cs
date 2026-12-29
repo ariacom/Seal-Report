@@ -129,6 +129,7 @@ namespace Seal.Model
 #if WINDOWS
         [Category("Definition"), DisplayName("Name"), Description("Name of the table in the database or for the No Sql source. The name can be empty if an SQL Statement is specified."), Id(1, 1)]
 #endif
+        [SealCode(ReportCodeLevel.Sql)] //inserted in the FROM clause
         public override string Name
         {
             get { return _name; }
@@ -491,6 +492,7 @@ namespace Seal.Model
 #if WINDOWS
         [Category("Definition"), DisplayName("Table alias"), Description("If not empty, table alias name used in the SQL statement. The table alias is necessary if a SQL Statement is specified."), Id(7, 1)]
 #endif
+        [SealCode(ReportCodeLevel.Sql)] //inserted in the FROM clause (a plain identifier is accepted at any level, see ReportCodeGuard)
         public string Alias { get; set; }
 
         bool _dynamicColumns = false;

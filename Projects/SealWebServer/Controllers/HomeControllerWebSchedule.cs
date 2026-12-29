@@ -762,7 +762,15 @@ namespace SealWebServer.Controllers
                 var reportSchedule = getReportSchedule(report, swiSchedule.guid);
                 if (string.IsNullOrWhiteSpace(swiSchedule.name)) throw new ValidationException(Translate("Please define a name"));
 
+                var savedXml = report.GetXml();
                 reportSchedule.Name = swiSchedule.name.Trim();
+                //Same check as the other ways to write a report
+                var messages = ReportCodeGuard.Check(report.GetXml(), savedXml, WebUser.ReportCodeLevel, null, WebUser);
+                if (messages.Count > 0)
+                {
+                    ReportCodeGuard.LogRefusal(WebUser, execPath, WebUser.ReportCodeLevel, messages, "Web schedule");
+                    throw new ValidationException(string.Join("; ", messages));
+                }
                 var sealSchedule = reportSchedule.SealSchedule;
                 sealSchedule.Enabled = swiSchedule.enabled;
                 //The recurrence of a schedule triggered by the sequencer report is not used

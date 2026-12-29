@@ -973,6 +973,7 @@ namespace Seal.Model
         [DefaultValue(false)]
         [Category("Advanced"), DisplayName("Contains HTML"), Description("If True, the value contains HTML tags."), Id(9, 5)]
 #endif
+        [SealCode(ReportCodeLevel.Scripts)] //names and values rendered without encoding
         public bool ContainsHtml { get; set; } = false;
         /// <summary>
         /// Serialize ContainsHtml only if not the default value
@@ -1209,7 +1210,7 @@ namespace Seal.Model
                 string result;
                 if (IsNotAggregate)
                 {
-                    result = string.Format("Helper.To{0}({1}[{2}])", converter, MetaColumn.MetaTable.LINQResultName, Helper.QuoteDouble(Name ?? MetaColumn.Name));
+                    result = string.Format("Helper.To{0}({1}[{2}])", converter, MetaColumn.MetaTable.LINQResultName, Helper.QuoteCSharp(Name ?? MetaColumn.Name));
                 }
                 else
                 {
@@ -1219,7 +1220,7 @@ namespace Seal.Model
                     else
                     {
                         string aggr = AggregateFunction == AggregateFunction.Avg ? "Average" : string.Format("{0}", AggregateFunction);
-                        result = string.Format("g.{0}(i => Helper.To{1}(i.{2}[{3}]))", aggr, converter, MetaColumn.MetaTable.LINQResultName, Helper.QuoteDouble(Name ?? MetaColumn.Name));
+                        result = string.Format("g.{0}(i => Helper.To{1}(i.{2}[{3}]))", aggr, converter, MetaColumn.MetaTable.LINQResultName, Helper.QuoteCSharp(Name ?? MetaColumn.Name));
                     }
                 }
                 return result;
@@ -1250,7 +1251,7 @@ namespace Seal.Model
                     if (IsDateTime) converter = "DateTime";
                     else if (IsNumeric) converter = "Double";
                 }
-                return string.Format("Convert.To{0}({1}[\"{2}\"])", converter, MetaColumn.MetaTable.LINQResultName, (Name ?? MetaColumn.Name).Replace("\"", "\\\""));
+                return string.Format("Convert.To{0}({1}[{2}])", converter, MetaColumn.MetaTable.LINQResultName, Helper.QuoteCSharp(Name ?? MetaColumn.Name));
             }
         }
         /// <summary>

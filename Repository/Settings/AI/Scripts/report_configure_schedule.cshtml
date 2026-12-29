@@ -57,6 +57,7 @@
         if (fullPath == null) { tool.ExecResult = $"Error: report '{path}' not found."; return; }
 
         var report = Report.LoadFromFile(fullPath, repo, false);
+        var savedXml = report.GetXml(); // content already saved, accepted by the report code level check
 
         // Seal Scheduler and web user: the schedule belongs to the user (My schedules), the report file is not modified.
         // A schedule defined in the report stays managed below.
@@ -163,6 +164,8 @@
             schedule = report.AddSchedule(output);
         }
         if (!string.IsNullOrEmpty(scheduleName)) schedule.Name = scheduleName;
+        var codeError = tool.CheckReportCode(report.GetXml(), savedXml, fullPath);
+        if (codeError != null) { tool.ExecResult = codeError; return; }
 
         // ── Seal Scheduler path ──────────────────────────────────────────────────
         // SealXxx properties are only meaningful when UseSealScheduler is true.

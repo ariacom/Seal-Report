@@ -17,6 +17,8 @@
     ResultTable table = page.DataTable;
     var sortEnabled = view.GetBoolValue("data_tables_enabled") && view.GetBoolValue("data_tables_sort_enabled");
     var sortConfiguration = view.GetValue("data_tables_sort_configuration").Replace("{LAST}", (table.ColumnCount-1).ToString());
+    //Integers written in the script below
+    Func<string, string, string> intValue = (name, defaultValue) => int.TryParse(view.GetValue(name), out var i) ? i.ToString() : defaultValue;
     //Sort of the report shown in the headers (the rows are sorted by the server, the data table does not sort them again)
     var showReportSort = view.GetBoolValue("data_tables_show_report_sort") && string.IsNullOrWhiteSpace(sortConfiguration) && !view.GetBoolValue("invert_data_tables") && reportModel.ReportSortElements.Count > 0;
 }
@@ -47,7 +49,7 @@
                 ordering: @view.GetBoolValueJS("data_tables_sort_enabled"),
                 paging: @view.GetBoolValueJS("data_tables_pagination_enabled"),
                 lengthMenu: [5,10,25,50,100,500,-1],
-                pageLength: @(view.GetBoolValue("data_tables_pagination_enabled") ? view.GetValue("data_tables_pagination_size") : "-1"),
+                pageLength: @(view.GetBoolValue("data_tables_pagination_enabled") ? intValue("data_tables_pagination_size", "25") : "-1"),
                 info: @view.GetBoolValueJS("data_tables_show_information"),
                 searching: @view.GetBoolValueJS("data_tables_filter_enabled"),
                 processing: @view.GetBoolValueJS("data_tables_show_processing"),
@@ -59,8 +61,8 @@
                 @if (view.GetValue("data_tables_fixcolleft") != "0" || view.GetValue("data_tables_fixcolright") != "0")
                 {<text>
                     fixedColumns: {
-                        leftColumns: @view.GetValue("data_tables_fixcolleft"),
-                        rightColumns: @view.GetValue("data_tables_fixcolright")
+                        leftColumns: @intValue("data_tables_fixcolleft", "0"),
+                        rightColumns: @intValue("data_tables_fixcolright", "0")
                     },
                 </text>}
                 @if (view.GetBoolValue("data_tables_fixheader") || view.GetBoolValue("data_tables_fixfooter"))

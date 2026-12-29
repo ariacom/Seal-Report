@@ -224,11 +224,27 @@ namespace Seal.AI
         public string CheckReportCode(string newXml, string existingXml, string path, IEnumerable<string> trustedValues)
         {
             var level = GetReportCodeLevel();
-            var messages = ReportCodeGuard.Check(newXml, existingXml, level, trustedValues, CurrentToolCall?.SecurityContext);
+            return getReportCodeError(ReportCodeGuard.Check(newXml, existingXml, level, trustedValues, CurrentToolCall?.SecurityContext), path, level);
+        }
+
+        string getReportCodeError(List<string> messages, string path, ReportCodeLevel level)
+        {
             if (messages.Count == 0) return null;
             ReportCodeGuard.LogRefusal(CurrentToolCall?.SecurityContext, path, level, messages, $"AI tool '{Name}'" + (CurrentToolCall?.AgentConfiguration != null ? $" (agent '{CurrentToolCall.AgentConfiguration.Name}')" : ""));
             return $"Error: the report contains content above your authorization level ('{level}'): " + string.Join("; ", messages) +
                 ". Remove this content (or keep it exactly as in the saved report) and call the tool again. Do not retry with the same content: if the request needs it, tell the user that an administrator must grant a higher 'Report code level'.";
+        }
+
+        /// <summary>
+        /// Checks the content of a file renamed or copied as a report by the tool: the bytes are read as the report will be loaded, see <see cref="ReportCodeGuard"/>.
+        /// Returns null if the file is accepted, otherwise the error to return to the agent.
+        /// </summary>
+        /// <param name="content">The bytes of the file</param>
+        /// <param name="path">The path of the report written, for the audit of a refusal</param>
+        public string CheckReportFile(byte[] content, string path)
+        {
+            var level = GetReportCodeLevel();
+            return getReportCodeError(ReportCodeGuard.Check(content, level, CurrentToolCall?.SecurityContext), path, level);
         }
 
         /// <summary>

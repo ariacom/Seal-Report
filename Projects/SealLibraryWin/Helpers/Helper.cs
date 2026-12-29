@@ -233,6 +233,21 @@ namespace Seal.Helpers
         }
 
         /// <summary>
+        /// Returns the input string as a C# string literal: the double quotes, the backslashes and the new lines are escaped, so the text cannot leave the literal in a generated script (e.g. the LINQ query of a model)
+        /// </summary>
+        static public string QuoteCSharp(string input)
+        {
+            var result = new StringBuilder("\"");
+            foreach (var c in input ?? "")
+            {
+                if (c == '"' || c == '\\') result.Append('\\').Append(c);
+                else if (char.IsControl(c) || c == '\u2028' || c == '\u2029') result.Append("\\u").Append(((int)c).ToString("x4"));
+                else result.Append(c);
+            }
+            return result.Append('"').ToString();
+        }
+
+        /// <summary>
         /// Returns the input string enclosed in single quotes, doubling any embedded single quote
         /// </summary>
         static public string QuoteSingle(string input)
@@ -1689,6 +1704,18 @@ namespace Seal.Helpers
         }
 
         //SQL Keywords management
+        static readonly string[] _valueKeywords = new[] { Repository.CommonRestrictionKeyword, Repository.CommonValueKeyword, Repository.EnumFilterKeyword, Repository.EnumValuesKeyword, Repository.EnumSelectedKeyword };
+
+        /// <summary>
+        /// The Seal keywords (common restrictions, enum filters and values) are replaced in a SQL or a script which may already contain values given by a user: a space is added in the keywords of a value, so it stays a plain text
+        /// </summary>
+        public static string NeutralizeKeywords(string value)
+        {
+            if (string.IsNullOrEmpty(value) || !value.Contains('{')) return value;
+            foreach (var keyword in _valueKeywords) value = value.Replace(keyword, "{ " + keyword.Substring(1));
+            return value;
+        }
+
         /// <summary>
         /// Replace all Seal enum keywords (enum filters and values) in a LINQ script by 'null'
         /// </summary>

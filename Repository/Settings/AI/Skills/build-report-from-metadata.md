@@ -166,8 +166,10 @@ one restriction per value joined by AND (no row) and never `Contains` with a lis
 - **View parameters rendered as code** (colors, CSS, summaries…) accept below the
   Scripts level: colors as `['#1f77b4','green','rgba(0,0,0,0.5)']`, color mappings as
   `'ok':'green','ko':'#ff0000'`, CSS declarations `property: value;` (no `url(`), class
-  names, HTML without script or event handler, and an existing report path for
-  `widget_exec_report`.
+  names, HTML without script or event handler (also the text of a Free view), gauge zones
+  `[0.3,'#30B32D'],[1,'red']`, and an existing report path for `widget_exec_report`.
+  `<ContainsHtml>` and the advanced options (`gauge_options`, `map_options`) other than
+  plain `name:value` pairs require the Scripts level.
 - **Outer joins** for one report ("even those without orders"): `<JoinOverrides>`
   with `LeftOuter`/`RightOuter` (Left/Right as listed by `datasource_get_detail`); a
   filter on the optional table goes in `<AdditionalClause>`, not in a restriction.
