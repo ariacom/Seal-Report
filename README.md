@@ -26,7 +26,9 @@ A self-hosted alternative to SSRS or Power BI Report Server.
 
 **10.3.1**: web schedules available on a default installation, with their own panel; samples on a local SQLite database; fixes.
 
-See the [10.3](https://github.com/ariacom/Seal-Report/releases/tag/v10.3) and [10.3.1](https://github.com/ariacom/Seal-Report/releases/tag/v10.3.1) release notes for details.
+**10.3.2**: important security fixes of the Web Report Server, upgrade recommended for every 10.3 and 10.3.1 installation; fixes.
+
+See the [10.3](https://github.com/ariacom/Seal-Report/releases/tag/v10.3), [10.3.1](https://github.com/ariacom/Seal-Report/releases/tag/v10.3.1) and [10.3.2](https://github.com/ariacom/Seal-Report/releases/tag/v10.3.2) release notes for details.
 
 ## What's new in version 10
 * **MIT License**: free for everyone, including commercial and embedded use.
