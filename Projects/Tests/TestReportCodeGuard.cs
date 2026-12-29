@@ -240,5 +240,107 @@ namespace Test
             Assert.IsNotEmpty(ReportCodeGuard.Check(table, null, ReportCodeLevel.Metadata));
             Assert.IsEmpty(ReportCodeGuard.Check(table, null, ReportCodeLevel.Sql));
         }
+
+        const string XsiNamespace = "http://www.w3.org/2001/XMLSchema-instance";
+
+        static Report Deserialize(byte[] content)
+        {
+            using var reader = System.Xml.XmlReader.Create(new MemoryStream(content));
+            return (Report)new System.Xml.Serialization.XmlSerializer(typeof(Report)).Deserialize(reader);
+        }
+
+        /// <summary>
+        /// A type attribute is used only if XmlSerializer reads it, and the root is always checked as a Report.
+        /// </summary>
+        [TestMethod]
+        public void TypeAttributeIsReadAsTheLoader()
+        {
+            string task(string ns, string root, string item) => $"<Report xmlns:f='{ns}' {root}><GUID>r</GUID><Tasks><ReportTask {item}><GUID>t</GUID><Name>a</Name><TemplateName>Execute Report</TemplateName></ReportTask></Tasks></Report>";
+            foreach (var ns in new[] { "XMLSchema-instance", XsiNamespace + "/", "http://www.w3.org/2001/xmlschema-instance", XsiNamespace })
+            {
+                foreach (var xml in new[] { task(ns, "", ""), task(ns, "f:type='Parameter'", ""), task(ns, "", "f:type='Parameter'"), task(ns, "f:type='Parameter'", "f:type='Parameter'") })
+                {
+                    var messages = ReportCodeGuard.Check(xml, null, ReportCodeLevel.Sql);
+                    Assert.HasCount(1, messages, xml);
+                    StringAssert.Contains(messages[0], "task 'a' requires the Scripts level");
+                }
+            }
+            //The loader reads the task: the attribute of another namespace is ignored
+            Assert.HasCount(1, Deserialize(System.Text.Encoding.UTF8.GetBytes(task("XMLSchema-instance", "f:type='Parameter'", "f:type='Parameter'"))).Tasks);
+        }
+
+        /// <summary>
+        /// The loader adds the parameters of every list of a view or an output: all the lists are checked.
+        /// </summary>
+        [TestMethod]
+        public void AllParameterListsAreChecked()
+        {
+            var resolver = ReportCodeGuard.ViewTemplateResolver;
+            try
+            {
+                Repository.Create();
+                ReportCodeGuard.ViewTemplateResolver = name => RepositoryServer.ViewTemplates.FirstOrDefault(i => i.Name == name);
+                string list(string name, string value) => $"<{name}><Parameter><Name>additional_js</Name><Value>{value}</Value></Parameter></{name}>";
+                string view(string lists) => $"<Report><Views><ReportView><GUID>v</GUID><Name>v</Name><TemplateName>Report</TemplateName>{lists}</ReportView></Views></Report>";
+                string output(string lists) => $"<Report><Outputs><ReportOutput><GUID>o</GUID><Name>o</Name>{lists}</ReportOutput></Outputs></Report>";
+
+                var xml = view("<Parameters></Parameters>" + list("Parameters", "alert(1)"));
+                Assert.AreEqual("alert(1)", Deserialize(System.Text.Encoding.UTF8.GetBytes(xml)).Views[0].Parameters.Single().Value);
+                foreach (var refused in new[] { view(list("Parameters", "alert(1)")), xml, view(list("Parameters", "1") + list("Parameters", "alert(1)")), output("<ViewParameters></ViewParameters>" + list("ViewParameters", "alert(1)")) })
+                {
+                    var messages = ReportCodeGuard.Check(refused, null, ReportCodeLevel.Sql);
+                    Assert.HasCount(1, messages, refused);
+                    StringAssert.Contains(messages[0], "additional_js");
+                }
+                Assert.IsEmpty(ReportCodeGuard.Check(view(list("Parameters", "1") + list("Parameters", "2")), null, ReportCodeLevel.Metadata));
+            }
+            finally { ReportCodeGuard.ViewTemplateResolver = resolver; }
+        }
+
+        /// <summary>
+        /// A report file is checked with the encoding used to load it, only UTF-8 and UTF-16 are accepted.
+        /// </summary>
+        [TestMethod]
+        public void FileIsCheckedWithItsEncoding()
+        {
+            System.Text.Encoding.RegisterProvider(System.Text.CodePagesEncodingProvider.Instance);
+            var ascii = System.Text.Encoding.ASCII;
+            string hidden(string encoding) => $"<?xml version=\"1.0\" encoding=\"{encoding}\"?>\n<Report><GUID>r</GUID><Note><![CDATA[a]]~\n></Note><InitScript>@{{ }}</InitScript><Note><![CDATA[b]]></Note></Report>";
+
+            var content = ascii.GetBytes(hidden("hz-gb-2312"));
+            Assert.AreEqual("@{ }", Deserialize(content).InitScript);
+            Assert.IsNotEmpty(ReportCodeGuard.Check(content, ReportCodeLevel.Metadata, null));
+            Assert.IsNotEmpty(ReportCodeGuard.Check(content, ReportCodeLevel.Sql, null));
+            Assert.IsEmpty(ReportCodeGuard.Check(content, ReportCodeLevel.Scripts, null));
+            //Same bytes in UTF-8: a text, not a script
+            content = ascii.GetBytes(hidden("utf-8"));
+            Assert.IsTrue(string.IsNullOrEmpty(Deserialize(content).InitScript));
+            Assert.IsEmpty(ReportCodeGuard.Check(content, ReportCodeLevel.Metadata, null));
+
+            //Files in UTF-8 and UTF-16, with or without script
+            foreach (var encoding in new System.Text.Encoding[] { new System.Text.UTF8Encoding(false), new System.Text.UTF8Encoding(true), System.Text.Encoding.Unicode, System.Text.Encoding.BigEndianUnicode })
+            {
+                byte[] file(string body) => encoding.GetPreamble().Concat(encoding.GetBytes($"<?xml version=\"1.0\" encoding=\"{(encoding is System.Text.UTF8Encoding ? "utf-8" : "utf-16")}\"?><Report><GUID>r</GUID>{body}</Report>")).ToArray();
+                Assert.IsEmpty(ReportCodeGuard.Check(file("<DisplayName>\u00e9t\u00e9</DisplayName>"), ReportCodeLevel.Metadata, null), encoding.WebName);
+                var messages = ReportCodeGuard.Check(file("<InitScript>@{ }</InitScript>"), ReportCodeLevel.Metadata, null);
+                Assert.HasCount(1, messages);
+                StringAssert.Contains(messages[0], "InitScript of the report requires the Scripts level");
+            }
+            //Without declaration
+            Assert.IsEmpty(ReportCodeGuard.Check(ascii.GetBytes("<Report><GUID>r</GUID></Report>"), ReportCodeLevel.Metadata, null));
+            Assert.IsNotEmpty(ReportCodeGuard.Check(ascii.GetBytes("not a report"), ReportCodeLevel.Metadata, null));
+        }
+
+        /// <summary>
+        /// The reports written by the AI tools are saved in UTF-8 and declared in UTF-8.
+        /// </summary>
+        [TestMethod]
+        public void XmlTextIsDeclaredInUtf8()
+        {
+            var doc = System.Xml.Linq.XDocument.Parse("<?xml version=\"1.0\" encoding=\"hz-gb-2312\"?><Report><GUID>r</GUID></Report>");
+            var text = Seal.AI.AIReportWriter.ToXmlText(doc);
+            StringAssert.StartsWith(text, "<?xml version=\"1.0\" encoding=\"utf-8\"?>");
+            Assert.DoesNotContain("hz-gb-2312", text);
+        }
     }
 }

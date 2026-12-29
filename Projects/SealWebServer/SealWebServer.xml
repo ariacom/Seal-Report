@@ -180,6 +180,18 @@
             The values of the session (repository, user, navigation) are kept.
             </summary>
         </member>
+        <member name="M:SealWebServer.Controllers.HomeController.ClearSessions">
+            <summary>
+            Removes the sessions without request since the timeout and logs out their users.
+            The requests run in parallel: every access to _sessions (and to the values of a session) is done under lock (_sessions),
+            every access to _sessionLastRequest under lock (_sessionLastRequest), the two locks are never nested.
+            </summary>
+        </member>
+        <member name="M:SealWebServer.Controllers.HomeController.currentSessionValues(System.String)">
+            <summary>
+            Values of the current session, created if the session was removed between CheckSession and the call. Must be called under lock (_sessions).
+            </summary>
+        </member>
         <member name="M:SealWebServer.Controllers.HomeController.SWILogin(System.String,System.String,System.String)">
             <summary>
             Start a session with the Web Report Server using the user name, password, token (may be optional according to the authentication configured on the server) and returns information of the logged user (SWIUserProfile).

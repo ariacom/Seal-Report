@@ -6,10 +6,12 @@ using Seal.Model;
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Text;
 using System.Text.RegularExpressions;
+using System.Xml;
 using System.Xml.Linq;
 
 namespace Seal.Helpers
@@ -41,6 +43,10 @@ namespace Seal.Helpers
             catch { return null; }
         };
 
+        //Namespaces of the type attribute read by XmlSerializer, in the same order
+        static readonly XName[] _xsiTypeNames = new[] { "http://www.w3.org/2001/XMLSchema-instance", "http://www.w3.org/2000/10/XMLSchema-instance", "http://www.w3.org/1999/XMLSchema-instance" }.Select(i => XName.Get("type", i)).ToArray();
+        //Encodings accepted for a report file
+        static readonly HashSet<string> _reportEncodings = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "utf-8", "utf-16", "utf-16le", "utf-16be" };
         static Dictionary<string, Type> _types = null;
         static readonly object _typesLock = new object();
         static readonly Regex _restrictionTokenRegex = new Regex(@"\[[\w\-]+\]", RegexOptions.Compiled);
@@ -74,7 +80,44 @@ namespace Seal.Helpers
                 result.Add($"the report XML is invalid ({ex.Message})");
                 return result;
             }
+            return Check(newDoc, existingXml, level, trustedValues, user);
+        }
 
+        /// <summary>
+        /// Checks the content of a report file (upload, file renamed as a report): the bytes are read as <see cref="Report.LoadFromFile"/> reads the file. Only the UTF-8 and UTF-16 encodings are accepted.
+        /// </summary>
+        /// <param name="content">The bytes of the file</param>
+        /// <param name="level">The level of the writer</param>
+        /// <param name="user">Optional writer (see the overload with the XML text)</param>
+        /// <returns>The list of the content refused (empty if the file is accepted), in English</returns>
+        public static List<string> Check(byte[] content, ReportCodeLevel level, SecurityUser user)
+        {
+            var result = new List<string>();
+            if (level >= ReportCodeLevel.Scripts || content == null || content.Length == 0) return result;
+
+            XDocument newDoc;
+            try
+            {
+                using (var stream = new MemoryStream(content))
+                using (var reader = XmlReader.Create(stream)) newDoc = XDocument.Load(reader);
+            }
+            catch (Exception ex)
+            {
+                result.Add($"the report XML is invalid ({ex.Message})");
+                return result;
+            }
+            var encoding = newDoc.Declaration?.Encoding;
+            if (!string.IsNullOrEmpty(encoding) && !_reportEncodings.Contains(encoding))
+            {
+                result.Add($"the encoding '{encoding}' is not accepted for a report (use utf-8 or utf-16)");
+                return result;
+            }
+            return Check(newDoc, null, level, null, user);
+        }
+
+        static List<string> Check(XDocument newDoc, string existingXml, ReportCodeLevel level, IEnumerable<string> trustedValues, SecurityUser user)
+        {
+            var result = new List<string>();
             var existingKeys = new HashSet<string>();
             if (!string.IsNullOrWhiteSpace(existingXml))
             {
@@ -305,7 +348,7 @@ namespace Seal.Helpers
         /// </summary>
         static Type ResolveType(XElement element, Type expected)
         {
-            var xsiType = element.Attributes().FirstOrDefault(i => i.Name.LocalName == "type" && i.Name.NamespaceName.Contains("XMLSchema-instance"))?.Value;
+            var xsiType = _xsiTypeNames.Select(i => element.Attribute(i)).FirstOrDefault(i => i != null)?.Value.Trim();
             foreach (var name in new[] { xsiType, element.Name.LocalName })
             {
                 if (!string.IsNullOrEmpty(name) && Types.TryGetValue(name, out Type type) && (expected == null || expected.IsAssignableFrom(type))) return type;
@@ -395,7 +438,7 @@ namespace Seal.Helpers
         static IEnumerable<CodeItem> GetItems(XElement root, SecurityUser user)
         {
             var items = new List<CodeItem>();
-            if (root != null) Visit(root, ResolveType(root, null), items, ReportCodeLevel.Metadata, user);
+            if (root != null) Visit(root, typeof(Report), items, ReportCodeLevel.Metadata, user);
             return items;
         }
 
@@ -450,8 +493,9 @@ namespace Seal.Helpers
         /// </summary>
         static void VisitViewParameters(XElement element, string label, List<CodeItem> items, string templateName, string listName, SecurityUser user)
         {
-            var list = element.Element(listName);
-            if (list == null) return;
+            //XmlSerializer adds the items of every list having this name: all of them are checked
+            var parameters = element.Elements(listName).Elements().ToList();
+            if (parameters.Count == 0) return;
 
             //For an output, the view is not known here: the parameters rendered as code by any view template
             var templates = new List<ReportViewTemplate>();
@@ -466,7 +510,7 @@ namespace Seal.Helpers
             }
             if (templates.Count == 0) return;
 
-            foreach (var parameter in list.Elements())
+            foreach (var parameter in parameters)
             {
                 var name = (string)parameter.Element("Name");
                 var value = Normalize((string)parameter.Element("Value"));

@@ -438,7 +438,8 @@ namespace Seal.AI
         public static string ToXmlText(XDocument doc)
         {
             var sb = new StringBuilder();
-            if (doc.Declaration != null) sb.Append(doc.Declaration).Append("\r\n");
+            //The text is always saved in UTF-8, whatever the encoding declared in the XML received
+            if (doc.Declaration != null) sb.Append(new XDeclaration(doc.Declaration.Version, "utf-8", doc.Declaration.Standalone)).Append("\r\n");
             sb.Append(doc.ToString());
             return sb.ToString();
         }

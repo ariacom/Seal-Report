@@ -4826,6 +4826,15 @@
             <param name="user">Optional writer, used to check the reports referenced by view parameters (e.g. widget_exec_report): only the reports the user can execute are accepted</param>
             <returns>The list of the content refused (empty if the XML is accepted), in English</returns>
         </member>
+        <member name="M:Seal.Helpers.ReportCodeGuard.Check(System.Byte[],Seal.Model.ReportCodeLevel,Seal.Model.SecurityUser)">
+            <summary>
+            Checks the content of a report file (upload, file renamed as a report): the bytes are read as <see cref="M:Seal.Model.Report.LoadFromFile(System.String,Seal.Model.Repository,System.Boolean,System.Boolean,System.Int32)"/> reads the file. Only the UTF-8 and UTF-16 encodings are accepted.
+            </summary>
+            <param name="content">The bytes of the file</param>
+            <param name="level">The level of the writer</param>
+            <param name="user">Optional writer (see the overload with the XML text)</param>
+            <returns>The list of the content refused (empty if the file is accepted), in English</returns>
+        </member>
         <member name="M:Seal.Helpers.ReportCodeGuard.Check(System.String,System.String,Seal.Model.ReportCodeLevel,System.Collections.Generic.IEnumerable{System.String})">
             <summary>
             Checks a report XML without writer (see the overload with the user).
