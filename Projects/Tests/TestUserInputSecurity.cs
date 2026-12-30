@@ -191,6 +191,19 @@ namespace Test
             foreach (var refused in new[] { url(Path.Combine(Path.GetTempPath(), "other.html")), url(Path.Combine(Path.GetTempPath(), "Security.xml")), "FILE:///etc/passwd", "file:///etc/passwd?x=.png", "file:///etc/passwd#.png", "file:///etc/", "file://server/share/logo.png" }) Assert.IsFalse(HeadlessBrowser.IsAllowedRequest(refused, html), refused);
         }
 
+        //Path of the result on Linux and on a network share
+        [TestMethod]
+        [DataRow("/tmp/_Seal_Report.Temp/My result.html", "file:///tmp/_Seal_Report.Temp/My%20result.html", true)]
+        [DataRow("/tmp/_Seal_Report.Temp/My result.html", "file:///tmp/_Seal_Report.Temp/logo.png", true)]
+        [DataRow("/tmp/_Seal_Report.Temp/My result.html", "file:///etc/passwd", false)]
+        [DataRow("/tmp/_Seal_Report.Temp/My result.html", "file://tmp/logo.png", false)]
+        [DataRow("\\\\server\\share\\result.html", "file://server/share/logo.png", true)]
+        [DataRow("\\\\server\\share\\result.html", "file://other/share/logo.png", false)]
+        public void LocalFilesByPathOfTheResult(string htmlPath, string url, bool expected)
+        {
+            Assert.AreEqual(expected, HeadlessBrowser.IsAllowedRequest(url, htmlPath));
+        }
+
         [TestMethod]
         public async Task ResultPageCannotShowAFileOfTheServer()
         {

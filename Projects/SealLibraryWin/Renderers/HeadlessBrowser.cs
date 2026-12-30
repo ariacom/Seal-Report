@@ -156,9 +156,9 @@ namespace Seal.Renderer
             try
             {
                 var uri = new Uri(url);
-                var htmlUri = new Uri("file:///" + htmlFilePath);
-                //Another server (network share)
-                if (!string.Equals(uri.Host, htmlUri.Host, StringComparison.OrdinalIgnoreCase)) return false;
+                //Another server (network share). The host is not read from new Uri("file:///" + path): on Linux, 'file:////tmp/x.html' has the host 'tmp'
+                var htmlHost = htmlFilePath.StartsWith(@"\\") ? htmlFilePath.Substring(2).Split('\\', '/')[0] : "";
+                if (!string.Equals(uri.Host, htmlHost, StringComparison.OrdinalIgnoreCase)) return false;
                 var path = Path.GetFullPath(uri.LocalPath);
                 if (path == Path.GetFullPath(htmlFilePath)) return true;
                 return _localResourceExtensions.Contains(Path.GetExtension(path).ToLower());
