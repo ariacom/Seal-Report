@@ -455,7 +455,10 @@ namespace Test
         {
             foreach (var active in new[] { "java&#115;cript:alert(1)", "java&#x73;cript:alert(1)", "java&#x0000073;cript:alert(1)", "java&#115cript:alert(1)", "java\tscript:alert(1)", "java&#9;script:alert(1)", "java&Tab;script:alert(1)", "javascript&colon;alert(1)", "&#1;javascript:alert(1)" })
                 Assert.IsTrue(ReportCodeGuard.HasActiveHtml($"<a href=\"{active}\">x</a>"), active);
-            foreach (var text in new[] { "<a href=\"https://sealreport.org?a=1&amp;b=2\">x</a>", "Prix &#8364; : <b>10&nbsp;%</b>", "Script: a &colon; b", null, "" })
+            //Controls attached to a form of the page
+            foreach (var active in new[] { "<button form=\"f\" formaction=\"https://other.test\">x</button>", "<input type='submit'FORMACTION = //other.test>", "<input/form=f name=a>" })
+                Assert.IsTrue(ReportCodeGuard.HasActiveHtml(active), active);
+            foreach (var text in new[] { "<a href=\"https://sealreport.org?a=1&amp;b=2\">x</a>", "Prix &#8364; : <b>10&nbsp;%</b>", "Script: a &colon; b", "<a href=\"https://sealreport.org?form=1\">form</a>", null, "" })
                 Assert.IsFalse(ReportCodeGuard.HasActiveHtml(text), text);
         }
 

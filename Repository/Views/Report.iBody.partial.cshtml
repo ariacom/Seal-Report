@@ -172,7 +172,7 @@
                 {
                     targets: "_all",
                     createdCell: function (td, cellData, rowData, row, col) {
-                        dtCreatedCell(td, cellData, rowData, row, col);
+                        dtCreatedCell.call(this, td, cellData, rowData, row, col);
                     }
                 }
             ],

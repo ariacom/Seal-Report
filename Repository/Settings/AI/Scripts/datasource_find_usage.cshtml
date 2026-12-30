@@ -53,6 +53,12 @@
 
     var hits = new List<string>();
     int scanned = 0;
+    int hidden = 0; // reports of the folders the user cannot see: counted only
+    bool CanSee(string file)
+    {
+        try { return securityContext.HasFolderRight(Path.GetDirectoryName(file), (int)FolderRight.Execute); }
+        catch { return false; }
+    }
     foreach (var root in roots)
     {
         foreach (var file in Directory.GetFiles(root, "*." + Repository.SealReportFileExtension, SearchOption.AllDirectories))
@@ -64,6 +70,7 @@
                                  .Select(kv => kv.Value).ToList();
             if (matched.Count > 0)
             {
+                if (!CanSee(file)) { hidden++; continue; }
                 var rel = file.StartsWith(repo.ReportsFolder, StringComparison.OrdinalIgnoreCase)
                     ? "Reports" + file.Substring(repo.ReportsFolder.Length)
                     : file;
@@ -76,12 +83,13 @@
     sb.AppendLine($"Scanned {scanned} report file(s) in source '{source.Name}'.");
     sb.AppendLine($"Searched for {targets.Count} column(s): {string.Join(", ", targets.Values)}");
     sb.AppendLine();
-    if (hits.Count == 0)
+    if (hits.Count == 0 && hidden == 0)
         sb.AppendLine("No reports reference this column/table. A change here is safe (no known impact).");
     else
     {
-        sb.AppendLine($"{hits.Count} report(s) reference it — a destructive change WILL affect them:");
+        sb.AppendLine($"{hits.Count + hidden} report(s) reference it — a destructive change WILL affect them:");
         foreach (var h in hits) sb.AppendLine(h);
+        if (hidden > 0) sb.AppendLine($"  {hidden} of them are in folders the user cannot access: their names are not given.");
     }
     tool.ExecResult = sb.ToString();
     tool.CurrentToolCall.LogMessage($"Tool '{tool.CurrentToolCall.Name}' finished.");

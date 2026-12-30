@@ -936,6 +936,21 @@ namespace Seal.Model
         }
 
         /// <summary>
+        /// True if a group of the security, or one of the other groups given (e.g. the groups of a user added by a Security Provider), defines the rights of the folder or of one of its sub-folders. Always false for a personal folder.
+        /// </summary>
+        public bool HasFolderDefinedIn(SWIFolder folder, IEnumerable<SecurityGroup> otherGroups = null)
+        {
+            if (folder.IsPersonal) return false;
+            var separator = Path.DirectorySeparatorChar.ToString();
+            var path = SecurityRepositoryFolder.Normalize(folder.FinalPath);
+            var comparison = Path.DirectorySeparatorChar == '\\' ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+            var root = path == separator ? path : path + separator;
+            var groups = Groups.Concat(otherGroups ?? new List<SecurityGroup>());
+            var paths = folder.IsRepository ? groups.SelectMany(i => i.RepositoryFolders).Select(i => i.Path) : groups.SelectMany(i => i.Folders).Select(i => i.Path);
+            return paths.Select(SecurityRepositoryFolder.Normalize).Any(i => string.Equals(i, path, comparison) || i.StartsWith(root, comparison));
+        }
+
+        /// <summary>
         /// Returns the SecurityRepositoryFolder applying to a given repository-relative path (normalized, leading separator,
         /// no Repository prefix), merging the rights of all matching groups. Folders pointing at or inside the 'Reports' tree
         /// are ignored (conflict with the Report Folders configuration). Returns null when no group grants a right.

@@ -143,6 +143,104 @@ namespace Test
         }
 
         [TestMethod]
+        [DataRow("True")]
+        [DataRow("False")]
+        public void LabelOfTheSubTotals(string serverPagination)
+        {
+            var report = newReport();
+            var model = report.Models[0];
+            addElement(model, "Customers.Country", PivotPosition.Row).ShowSubTotals = true;
+            addElement(model, "Customers.CompanyName", PivotPosition.Row);
+            addElement(model, "Orders.Freight", PivotPosition.Data);
+            model.SubTotalLabel = Markup;
+            foreach (var view in report.AllViews)
+            {
+                view.InitParameters(false);
+                foreach (var parameter in view.Parameters.Where(i => i.Name == "serverpagination_enabled")) parameter.Value = serverPagination;
+            }
+            var html = render(report);
+            Assert.DoesNotContain(Markup, html);
+            var labels = model.Pages.SelectMany(i => i.DataTable.Lines).Where(i => i[0].IsSubTotal).Select(i => i[0]).ToList();
+            Assert.IsNotEmpty(labels);
+            foreach (var label in labels)
+            {
+                Assert.AreEqual("&lt;img src=x title=sealmark&gt;", label.HTMLValue);
+                //Text of the other formats
+                Assert.AreEqual(Markup, label.DisplayValue);
+            }
+        }
+
+        [TestMethod]
+        public void FieldsOfTheServerPagination()
+        {
+            var report = newReport();
+            var model = report.Models[0];
+            addElement(model, "Customers.CompanyName", PivotPosition.Row).CssStyleEl = "color:red\">" + Markup;
+            addElement(model, "Customers.Country", PivotPosition.Row).CssClassEl = "a\">" + Markup + "§b";
+            render(report);
+            var view = report.AllViews.First(i => i.TemplateName == ReportViewTemplate.DataTableName);
+            var table = model.Pages[0].DataTable;
+            var json = table.GetLoadTableData(view, "1§§§10§0");
+            //DataTables writes the complete text as HTML in the cell
+            var cells = System.Text.Json.JsonDocument.Parse(json).RootElement.GetProperty("aaData")[0].EnumerateArray().Select(i => i.GetString()).ToList();
+            Assert.HasCount(2, cells);
+            foreach (var cell in cells) Assert.DoesNotContain("<img", cell);
+            Assert.AreEqual("color:red\">" + Markup, System.Net.WebUtility.HtmlDecode(cells[0].Split('§')[3]));
+            Assert.HasCount(7, cells[1].Split('§'));
+            Assert.AreEqual("a\">" + Markup + "§b", System.Net.WebUtility.HtmlDecode(cells[1].Split('§')[4]));
+        }
+
+        [TestMethod]
+        public void FolderDefinedInTheSecurity()
+        {
+            var sep = Path.DirectorySeparatorChar;
+            var security = new SealSecurity() { Repository = _repository };
+            var group = new SecurityGroup() { Name = "Test" };
+            group.Folders.Add(new SecurityFolder() { Path = @"\Sales", FolderRight = FolderRight.Edit });
+            group.Folders.Add(new SecurityFolder() { Path = @"\Sales\Sub\Secret", FolderRight = FolderRight.None });
+            group.RepositoryFolders.Add(new SecurityRepositoryFolder() { Path = @"\Special\Data" });
+            security.Groups.Add(group);
+            var user = new SecurityGroup() { Name = "Provider" };
+            user.Folders.Add(new SecurityFolder() { Path = @"\Provider\Secret" });
+
+            bool defined(string path, params SecurityGroup[] others) => security.HasFolderDefinedIn(new SWIFolder() { path = path.Replace('\\', sep) }, others);
+            foreach (var path in new[] { @"\", @"\Sales", @"\Sales\Sub", @"\Sales\Sub\Secret", @"~\Special", @"~\Special\Data" }) Assert.IsTrue(defined(path), path);
+            foreach (var path in new[] { @"\Sales\Su", @"\Sales\Sub2", @"\Sales\Sub\Secret\x", @"\Special", @"~\Sales", @":\Sales", ":", @"\Provider" }) Assert.IsFalse(defined(path), path);
+            Assert.IsTrue(defined(@"\Provider", user));
+            if (OperatingSystem.IsWindows()) Assert.IsTrue(defined(@"\sales\SUB"));
+        }
+
+        [TestMethod]
+        public void ImpactOfAColumnGivesOnlyTheReportsOfTheUser()
+        {
+            var tool = _repository.AIConfiguration.AITools.First(i => i.Name == "datasource_find_usage");
+            var user = newUser("test_usage_" + Guid.NewGuid().ToString("N"), "\\Samples");
+            user.SecurityGroups[0].ReportCodeLevel = ReportCodeLevel.Scripts;
+            user.SecurityGroups[0].RepositoryFolders.Add(new SecurityRepositoryFolder() { Path = "\\Sources", FolderRight = RepositoryFolderRight.ReadWrite, UseSubFolders = true });
+            var otherFolder = _repository.GetPersonalFolder(newUser("test_usage_other_" + Guid.NewGuid().ToString("N")));
+            File.Copy(Path.Combine(_repository.ReportsFolder, "Samples", "01-Simple list (Products).srex"), Path.Combine(otherFolder, "sealmark.srex"));
+            try
+            {
+                user.SetFolders();
+                var result = tool.Execute(new AIToolCall()
+                {
+                    Name = tool.Name,
+                    SecurityContext = user,
+                    Arguments = System.Text.Json.JsonSerializer.Serialize(new { datasource_guid = _repository.Sources.First(i => i.Name.StartsWith("Northwind")).GUID, table_name = "Products" })
+                });
+                StringAssert.Contains(result, "01-Simple list (Products).srex");
+                Assert.DoesNotContain("sealmark", result);
+                Assert.DoesNotContain(@"Reports\System", result);
+                StringAssert.Contains(result, "their names are not given");
+            }
+            finally
+            {
+                Directory.Delete(otherFolder, true);
+                Directory.Delete(_repository.GetPersonalFolder(user), true);
+            }
+        }
+
+        [TestMethod]
         public void PersonalFolderOfAUserStartingWithTheSameName()
         {
             var sep = Path.DirectorySeparatorChar;

@@ -53,10 +53,11 @@ namespace SealWebServer.Controllers
         /// <summary>
         /// Uses the session given by the client (sessionId returned by SWILogin, e.g. for an application calling the Web Interface).
         /// Only a key issued by the server and still alive is accepted: a value chosen by the client never creates a session (session fixation).
+        /// The session is ignored if the request comes from another web site not declared in 'AllowedOrigins': a link would attach the browser of the user to the session of someone else.
         /// </summary>
         void SetSessionId(string sessionId)
         {
-            if (!string.IsNullOrEmpty(sessionId))
+            if (!string.IsNullOrEmpty(sessionId) && RequestOrigin.IsSessionAllowed(Request, RequestOrigin.AllowedOrigins))
             {
                 ClearSessions();
                 bool exists;

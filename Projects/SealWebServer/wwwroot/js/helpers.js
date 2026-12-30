@@ -9,40 +9,57 @@ function redrawDataTables() {
     }, 200);
 }
 
-//data tables dtCreatedCell
-//Cell data of the server pagination: row style § row class § navigation § cell style § cell class § tooltip § value (the value is last as it may contain §)
+//True if the table has a server pagination, undefined if the table is unknown
+function dtIsServerSide(table) {
+    var settings = table ? $.grep($.fn.dataTable.settings, function (s) { return s.nTable === table; })[0] : null;
+    return settings ? !!settings.oFeatures.bServerSide : undefined;
+}
+
+//Text of a field encoded by the server (style, class, tooltip)
+function dtDecode(text) {
+    return text && text.indexOf('&') >= 0 ? new DOMParser().parseFromString(text, "text/html").documentElement.textContent : text;
+}
+
+//data tables dtCreatedCell, to be called with the 'this' of the DataTables option createdCell (the table)
+//Cell data of the server pagination: row style § row class § navigation § cell style § cell class § tooltip § value (the value is last as it may contain §). The styles, the classes and the tooltip are HTML encoded
 function dtCreatedCell(td, cellData, rowData, row, col) {
     if (cellData) {
         var cellDatas = cellData.split('§');
-        //Client pagination: the cell data is the HTML of the cell, it is kept
-        if (cellDatas.length < 7) return;
+        //Client pagination: the cell data is the HTML of the cell, it is kept (the value itself may contain §)
+        if (cellDatas.length < 7 || dtIsServerSide(this && this[0]) === false) return;
         var html = "";
         for (var i = 6; i < cellDatas.length; i++) {
             html += (i > 6 ? "§" : "") + cellDatas[i];
         }
         $(td).html(html);
-        if (cellDatas[5]) $(td).attr("title", cellDatas[5]);
-        if (cellDatas[4]) $(td).attr("class", cellDatas[4]);
-        if (cellDatas[3]) $(td).attr("style", cellDatas[3]);
+        if (cellDatas[5]) $(td).attr("title", dtDecode(cellDatas[5]));
+        if (cellDatas[4]) $(td).attr("class", dtDecode(cellDatas[4]));
+        if (cellDatas[3]) $(td).attr("style", dtDecode(cellDatas[3]));
         if (cellDatas[2]) $(td).attr("navigation", cellDatas[2]);
-        if (cellDatas[1]) $(td).parent().attr("class", cellDatas[1]);
-        if (cellDatas[0]) $(td).parent().attr("style", cellDatas[0]);
+        if (cellDatas[1]) $(td).parent().attr("class", dtDecode(cellDatas[1]));
+        if (cellDatas[0]) $(td).parent().attr("style", dtDecode(cellDatas[0]));
     }
 }
 
 //data tables dtRenderer
 function dtRenderer(api, rowIdx, columns) {
-    var data = $.map(columns, function (col, i) {
-        var cellDatas = col.data.split('§');
-        return col.hidden ?
-            '<tr data-dt-row="' + col.rowIndex + '" data-dt-column="' + col.columnIndex + '">' +
-            '<th>' + col.title + (col.title != '' ? ':' : '') + '</th> ' +
-            (cellDatas.length < 7 ? '<td>' + col.data : '<td style="' + cellDatas[3] + '" class="' + cellDatas[4] + '">' + cellDatas.slice(6).join('§')) + '</td>' +
-            '</tr>' :
-            '';
-    }).join('');
+    var serverSide = dtIsServerSide(api.table().node());
+    var rows = $.map(columns, function (col) {
+        if (!col.hidden) return null;
+        var $td = $('<td/>');
+        var cellDatas = serverSide ? col.data.split('§') : [];
+        if (cellDatas.length < 7) $td.html(col.data);
+        else {
+            //The style and the class are set as attributes, never written in the HTML
+            if (cellDatas[3]) $td.attr("style", dtDecode(cellDatas[3]));
+            if (cellDatas[4]) $td.attr("class", dtDecode(cellDatas[4]));
+            $td.html(cellDatas.slice(6).join('§'));
+        }
+        return $('<tr/>').attr("data-dt-row", col.rowIndex).attr("data-dt-column", col.columnIndex)
+            .append($('<th/>').html(col.title + (col.title != '' ? ':' : '')), ' ', $td)[0];
+    });
 
-    return data ? $('<table/>').append(data) : false;
+    return rows.length ? $('<table/>').append(rows) : false;
 }
 
 function initNavMenu() {

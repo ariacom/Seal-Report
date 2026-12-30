@@ -53,8 +53,8 @@ namespace Seal.Helpers
         static readonly Regex _restrictionMetadataRegex = new Regex(@"^(\s|\(|\)|\bAND\b|\bOR\b|\bNOT\b|&&|\|\||!)*$", RegexOptions.Compiled | RegexOptions.IgnoreCase);
         //Plain value of a parameter rendered without encoding: no quote, parenthesis, brace, angle bracket, equal sign, ampersand or backslash, so it cannot leave its JavaScript, CSS or HTML context
         static readonly Regex _plainValueRegex = new Regex(@"^[\p{L}\p{N}\s.,:;%#+\-/_*$!?|^~]*$", RegexOptions.Compiled);
-        //Active HTML content: scripts, frames, embedded objects, event handlers, script URLs
-        static readonly Regex _activeHtmlRegex = new Regex(@"<\s*/?\s*(script|iframe|frame|frameset|object|embed|applet|link|meta|base|form|style|svg|math)\b|\bon[a-z]+\s*=|(javascript|vbscript|livescript)\s*:|data\s*:\s*text/html|\bsrcdoc\s*=|expression\s*\(", RegexOptions.Compiled | RegexOptions.IgnoreCase);
+        //Active HTML content: scripts, frames, embedded objects, event handlers, script URLs, controls attached to a form of the page (attributes form and formaction)
+        static readonly Regex _activeHtmlRegex = new Regex(@"<\s*/?\s*(script|iframe|frame|frameset|object|embed|applet|link|meta|base|form|style|svg|math)\b|\bon[a-z]+\s*=|(javascript|vbscript|livescript)\s*:|data\s*:\s*text/html|\bsrcdoc\s*=|[\s""'/]form(action)?\s*=|expression\s*\(", RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
         /// <summary>
         /// Checks a report XML.

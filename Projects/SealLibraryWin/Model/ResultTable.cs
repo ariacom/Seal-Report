@@ -214,8 +214,9 @@ namespace Seal.Model
                     ResultCell cell = line[col];
                     var cellValue = cell.HTMLValue;
                     //Fields: row style § row class § navigation § cell style § cell class § tooltip (description of the enumerated value, plain text) § value (last as it may contain §)
-                    var tooltip = HttpUtility.HtmlDecode(cell.ValueTooltip).Replace("§", " ");
-                    var fullValue = HttpUtility.JavaScriptStringEncode(string.Format("{0}§{1}§{2}§{3}§{4}§{5}§{6}", cell.IsSubTotal ? rowSubStyle : rowBodyStyle, cell.IsSubTotal ? rowSubClass : rowBodyClass, model.GetNavigation(view, cell, true), cell.CellCssStyle, cell.CellCssClass, tooltip, cellValue));
+                    //DataTables writes the complete text in the cell as HTML before dtCreatedCell (helpers.js) reads the fields: the style, the class and the tooltip are encoded (§ included), dtCreatedCell decodes them
+                    var tooltip = HttpUtility.HtmlEncode(HttpUtility.HtmlDecode(cell.ValueTooltip));
+                    var fullValue = HttpUtility.JavaScriptStringEncode(string.Format("{0}§{1}§{2}§{3}§{4}§{5}§{6}", HttpUtility.HtmlEncode(cell.IsSubTotal ? rowSubStyle : rowBodyStyle), HttpUtility.HtmlEncode(cell.IsSubTotal ? rowSubClass : rowBodyClass), model.GetNavigation(view, cell, true), HttpUtility.HtmlEncode(cell.CellCssStyle), HttpUtility.HtmlEncode(cell.CellCssClass), tooltip, cellValue));
                     sb.AppendFormat("\"{0}\",", fullValue);
                 }
                 if (RowKeyColumn >= 0 && RowKeyColumn < line.Length)

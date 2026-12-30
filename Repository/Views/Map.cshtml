@@ -173,9 +173,9 @@
         {
             var fixedName = entry.Substring(0, index).Trim();
             if (!fixedColors.ContainsKey(fixedName)) { fixedOrder.Add(fixedName); }
-            fixedColors[fixedName] = entry.Substring(index + 1).Trim();
+            fixedColors[fixedName] = HttpUtility.HtmlEncode(entry.Substring(index + 1).Trim()); //written in the HTML of the legend
         }
-        else if (!string.IsNullOrWhiteSpace(entry)) { palette.Add(entry.Trim()); }
+        else if (!string.IsNullOrWhiteSpace(entry)) { palette.Add(HttpUtility.HtmlEncode(entry.Trim())); }
     }
     if (palette.Count == 0) { palette = ReportViewTemplate.GoogleColors.Trim('[', ']').Replace("'", "").Split(',').ToList(); }
     var categoryColors = new List<string>();

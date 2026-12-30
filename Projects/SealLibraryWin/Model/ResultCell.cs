@@ -197,6 +197,8 @@ namespace Seal.Model
                     if (Element.MaxDisplayLength > 0 && !IsTitle && !IsTotal) value = TruncateText(value, Element.MaxDisplayLength);
                     value = HttpUtility.HtmlEncode(value);
                 }
+                //Label of the sub-totals: the cell has no element
+                else if (Element == null && IsSubTotal) value = HttpUtility.HtmlEncode(value);
                 return value.Replace("\r", "").Replace("\n", "<br>");
             }
         }

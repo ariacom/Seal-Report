@@ -19555,6 +19555,11 @@
             Returns a SecurityFolder from a given name
             </summary>
         </member>
+        <member name="M:Seal.Model.SealSecurity.HasFolderDefinedIn(Seal.Model.SWIFolder,System.Collections.Generic.IEnumerable{Seal.Model.SecurityGroup})">
+            <summary>
+            True if a group of the security, or one of the other groups given (e.g. the groups of a user added by a Security Provider), defines the rights of the folder or of one of its sub-folders. Always false for a personal folder.
+            </summary>
+        </member>
         <member name="M:Seal.Model.SealSecurity.FindRepositorySecurityFolder(System.Collections.Generic.List{Seal.Model.SecurityGroup},System.String)">
             <summary>
             Returns the SecurityRepositoryFolder applying to a given repository-relative path (normalized, leading separator,

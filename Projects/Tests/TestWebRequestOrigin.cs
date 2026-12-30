@@ -58,6 +58,28 @@ namespace Test
         }
 
         [TestMethod]
+        //Same rule as the other calls
+        [DataRow("https://seal.test", "same-origin", null, true)]
+        [DataRow(null, null, null, true)]
+        [DataRow("https://intranet.test", "cross-site", null, true)]
+        [DataRow("https://other.test", "cross-site", "https://intranet.test/", false)]
+        //Link followed by the user: no origin
+        [DataRow(null, "none", null, true)]
+        [DataRow(null, "cross-site", "https://other.test/page", false)]
+        [DataRow(null, "cross-site", "https://intranet.test.other.test/", false)]
+        [DataRow(null, "cross-site", null, false)]
+        [DataRow(null, "cross-site", "https://intranet.test/page?a=1", true)]
+        public void SessionChosenByTheRequest(string origin, string fetchSite, string referer, bool expected)
+        {
+            var request = new DefaultHttpContext().Request;
+            request.Host = new HostString("seal.test");
+            if (origin != null) request.Headers["Origin"] = origin;
+            if (fetchSite != null) request.Headers["Sec-Fetch-Site"] = fetchSite;
+            if (referer != null) request.Headers["Referer"] = referer;
+            Assert.AreEqual(expected, RequestOrigin.IsSessionAllowed(request, _allowed));
+        }
+
+        [TestMethod]
         public void OriginsOfTheConfiguration()
         {
             var result = RequestOrigin.Parse(new[] { " https://Intranet.test/ ", "https://intranet.test:443", "http://localhost:5169", "", "*", "https://*.test", "https://intranet.test/app", "intranet.test", "ftp://intranet.test", "null" }, out var invalid);

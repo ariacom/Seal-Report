@@ -27,8 +27,9 @@
     Report report = table.Source.Report;
     if (report != null &amp;&amp; report.SecurityContext != null &amp;&amp; !string.IsNullOrEmpty(report.SecurityContext.Name) &amp;&amp; report.Tag is string reportPath &amp;&amp; !string.IsNullOrEmpty(reportPath))
     {
+        var databaseType = table.Source.Connection.DatabaseType;
         //The full path is for the executions audited before the path without the location of the repository
-        result = string.Format("event_type in ('ReportExecution','ReportExecutionError') AND user_name={0} AND event_path in ({1},{2})", Helper.QuoteSingle(report.SecurityContext.Name), Helper.QuoteSingle(report.Repository.GetAuditPath(reportPath)), Helper.QuoteSingle(reportPath));
+        result = string.Format("event_type in ('ReportExecution','ReportExecutionError') AND user_name={0} AND event_path in ({1},{2})", Helper.QuoteSQLStringLiteral(report.SecurityContext.Name, databaseType), Helper.QuoteSQLStringLiteral(report.Repository.GetAuditPath(reportPath), databaseType), Helper.QuoteSQLStringLiteral(reportPath, databaseType));
     }
 }
 @Raw(result)</WhereSQL>

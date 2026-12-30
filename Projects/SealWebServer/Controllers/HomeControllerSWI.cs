@@ -742,6 +742,9 @@ namespace SealWebServer.Controllers
                 SWIFolder folderSource = getFolder(source);
                 SWIFolder folderDest = getFolder(destination);
                 if (folderSource.manage != 2 || folderDest.manage != 2) throw new Exception("Error: no right to rename this folder");
+                //The rights are defined by path: a folder moved with its sub-folders must not leave the rights defined for one of them, nor take the rights of another root
+                if (folderSource.IsPersonal != folderDest.IsPersonal || folderSource.IsRepository != folderDest.IsRepository) throw new Exception("Error: no right to rename this folder");
+                if (WebUser.Security.HasFolderDefinedIn(folderSource, WebUser.SecurityGroups)) throw new ValidationException(Translate("Error: this folder cannot be renamed, the security defines rights for it or for one of its sub-folders."));
                 if (!Directory.Exists(Path.GetDirectoryName(folderDest.GetFullPath()))) throw new Exception("Error: create the parent directory first");
                 if (FileHelper.HasInvalidFileNameChars(Path.GetFileName(destination))) throw new Exception(Translate("Error: the destination folder name contains invalid characters."));
                 Directory.Move(folderSource.GetFullPath(), folderDest.GetFullPath());

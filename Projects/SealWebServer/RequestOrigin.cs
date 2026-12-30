@@ -60,5 +60,15 @@ namespace SealWebServer
             var forwarded = request.Headers["X-Forwarded-Host"].ToString().Split(',')[0].Trim();
             return forwarded != "" && string.Equals(uri.Host, new HostString(forwarded).Host, StringComparison.OrdinalIgnoreCase);
         }
+
+        /// <summary>
+        /// True if the request can choose its session (parameter sessionId): same rule as IsAllowed, and the links of a declared web site (a browser sends no origin when a link is followed, only the referer).
+        /// </summary>
+        public static bool IsSessionAllowed(HttpRequest request, IEnumerable<string> allowedOrigins)
+        {
+            if (IsAllowed(request, allowedOrigins)) return true;
+            return request.Headers["Origin"].ToString() == "" && Uri.TryCreate(request.Headers["Referer"].ToString(), UriKind.Absolute, out var referer)
+                && allowedOrigins.Contains(referer.GetLeftPart(UriPartial.Authority), StringComparer.OrdinalIgnoreCase);
+        }
     }
 }
