@@ -17738,6 +17738,12 @@
             Current list of ReportViewTemplate
             </summary>
         </member>
+        <member name="M:Seal.Model.RepositoryServer.checkParsed(Seal.Model.ReportViewTemplate)">
+            <summary>
+            Parse the configuration of a template if not already done. The flag is checked again in the lock: a second parsing would clear
+            the parameters of the template while another thread, already served, is reading them.
+            </summary>
+        </member>
         <member name="M:Seal.Model.RepositoryServer.GetViewTemplate(System.String)">
             <summary>
             Returns a ReportViewTemplate from a given name

@@ -661,6 +661,9 @@ namespace SealWebServer.Controllers
                     //an export started during another one (e.g. CSV clicked while a long Excel export runs) made the first one save its file with the extension of the second
                     lock (execution)
                     {
+                        //No export during the execution: the models are not complete, and the execution generates its own result with the same format and file path
+                        if (execution.Report.IsExecuting) throw new ValidationException(Translate("The report is being executed"));
+
                         var start = DateTime.Now;
                         var errorsBefore = execution.Report.ExecutionErrors ?? "";
                         var fileResult = execution.GenerateResult(f);

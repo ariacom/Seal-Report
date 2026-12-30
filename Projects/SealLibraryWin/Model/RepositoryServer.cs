@@ -48,8 +48,21 @@ namespace Seal.Model
                 {
                     _viewTemplates = ReportViewTemplate.LoadTemplates(ViewsFolder);
                 }
-                foreach (var template in _viewTemplates.Where(i => !i.IsParsed)) template.ParseConfiguration();
+                foreach (var template in _viewTemplates.Where(i => !i.IsParsed)) checkParsed(template);
                 return _viewTemplates;
+            }
+        }
+
+        /// <summary>
+        /// Parse the configuration of a template if not already done. The flag is checked again in the lock: a second parsing would clear
+        /// the parameters of the template while another thread, already served, is reading them.
+        /// </summary>
+        static void checkParsed(ReportViewTemplate template)
+        {
+            if (template.IsParsed) return;
+            lock (_viewLock)
+            {
+                if (!template.IsParsed) template.ParseConfiguration();
             }
         }
 
@@ -73,18 +86,12 @@ namespace Seal.Model
             {
                 lock (_viewLock)
                 {
-                    result.Init(result.FilePath);
+                    if (result.IsModified) result.Init(result.FilePath);
                 }
             }
 
             //Check if configuration has been parsed
-            if (!result.IsParsed)
-            {
-                lock (_viewLock)
-                {
-                    result.ParseConfiguration();
-                }
-            }
+            checkParsed(result);
             return result;
         }
 
@@ -117,18 +124,12 @@ namespace Seal.Model
             {
                 lock (_viewLock)
                 {
-                    result.Init(result.FilePath);
+                    if (result.IsModified) result.Init(result.FilePath);
                 }
             }
 
             //Check if configuration has been parsed
-            if (!result.IsParsed)
-            {
-                lock (_viewLock)
-                {
-                    result.ParseConfiguration();
-                }
-            }
+            checkParsed(result);
             return result;
         }
 

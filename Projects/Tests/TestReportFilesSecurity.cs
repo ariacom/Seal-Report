@@ -135,6 +135,16 @@ namespace Test
         }
 
         [TestMethod]
+        public void NoExportDuringTheExecution()
+        {
+            //Checked in the lock of the execution, before the generation
+            var source = action(webServerFile("Controllers", "HomeController.cs").Replace("\r\n", "\n"), "ViewResult");
+            var locked = source.IndexOf("lock (execution)");
+            var check = source.IndexOf("if (execution.Report.IsExecuting) throw");
+            Assert.IsTrue(locked > 0 && check > locked && source.IndexOf("execution.GenerateResult(") > check);
+        }
+
+        [TestMethod]
         public void PlaceHolderOfARestrictionIsEncoded()
         {
             var report = Report.LoadFromFile(Path.Combine(_repository.ReportsFolder, "Search - Orders.srex"), _repository);

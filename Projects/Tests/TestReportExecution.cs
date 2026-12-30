@@ -742,5 +742,38 @@ namespace Test
                 Assert.IsTrue(dataCell.IsTotal && dataCell.DoubleValue > 0, "total of the Data element");
             }
         }
+
+        /// <summary>
+        /// Several reports starting at the same time parse the configuration of a view only once: a second parsing cleared the parameters read by the first one
+        /// </summary>
+        [TestMethod]
+        public void ViewConfigurationParsedOnceByConcurrentReports()
+        {
+            Repository.Create();
+            var template = RepositoryServer.GetViewTemplate("Report");
+            var renderer = RepositoryServer.GetRendererTemplate("Report", "PDF");
+            var expected = template.Parameters.Count;
+            var expectedRenderer = renderer.Parameters.Count;
+            Assert.IsTrue(expected > 0 && expectedRenderer > 0);
+
+            const int threads = 8;
+            for (int i = 0; i < 100; i++)
+            {
+                template.IsParsed = false;
+                renderer.IsParsed = false;
+                using var barrier = new System.Threading.Barrier(threads);
+                var tasks = Enumerable.Range(0, threads).Select(t => System.Threading.Tasks.Task.Factory.StartNew(() =>
+                {
+                    barrier.SignalAndWait();
+                    var parameters = new System.Collections.Generic.List<Parameter>();
+                    RepositoryServer.GetViewTemplate("Report").InitParameters(parameters, false);
+                    Assert.AreEqual(expected, parameters.Count);
+                    parameters.Clear();
+                    RepositoryServer.GetRendererTemplate("Report", "PDF").InitParameters(parameters, false);
+                    Assert.AreEqual(expectedRenderer, parameters.Count);
+                }, System.Threading.Tasks.TaskCreationOptions.LongRunning)).ToArray();
+                System.Threading.Tasks.Task.WaitAll(tasks);
+            }
+        }
     }
 }
