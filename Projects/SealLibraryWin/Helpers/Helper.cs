@@ -278,8 +278,24 @@ namespace Seal.Helpers
         }
 
         /// <summary>
-        /// Returns the input as a C# verbatim string literal (@"..."), safe to insert in a script compiled by Razor:
-        /// only the double quote is special in a verbatim string and it is doubled (a backslash stays a plain character).
+        /// Returns the input as a C# string literal, safe to insert anywhere in a script compiled by Razor, comments included:
+        /// every character other than an ASCII letter or digit is written as \uXXXX, so the input can end neither the literal, nor the line or the comment holding it.
+        /// To use for a value replacing a keyword in a script written by a designer (e.g. {EnumFilter}), as the keyword may be anywhere in the script.
+        /// </summary>
+        static public string ToCSharpLiteral(string input)
+        {
+            var result = new StringBuilder("\"");
+            foreach (var c in input ?? "")
+            {
+                if (char.IsAsciiLetterOrDigit(c)) result.Append(c);
+                else result.Append("\\u").Append(((int)c).ToString("x4"));
+            }
+            return result.Append('"').ToString();
+        }
+
+        /// <summary>
+        /// Returns the input as a C# verbatim string literal (@"..."): only the double quote is special in a verbatim string and it is doubled (a backslash stays a plain character).
+        /// The new lines are kept: for a value which may be inserted in a comment of a script, use <see cref="ToCSharpLiteral"/>.
         /// </summary>
         static public string ToCSharpVerbatimLiteral(string input)
         {

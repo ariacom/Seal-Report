@@ -61,7 +61,7 @@
         }
 
         function processReportExecuted() {
-            $("#nav_button").html('@Raw(Helper.ToJS(report.ExecutionName))');
+            $("#nav_button").text('@Raw(Helper.ToJS(report.ExecutionName))');
             $("#execute_button").html('@Raw(Helper.ToJS(report.Translate("Execute")))');
             $("#execute_button").removeClass("btn-warning").addClass("btn-success");
 
@@ -111,7 +111,7 @@
             if ((forceExecution || !hasRestrictions) && !@Helper.ToJS(report.IsExecuting) && !@Helper.ToJS(report.Cancel)) {
                 executeReport();
             }
-            else $("#nav_button").html('@Raw(Helper.ToJS(report.ExecutionName))');
+            else $("#nav_button").text('@Raw(Helper.ToJS(report.ExecutionName))');
         }
 </script>
 

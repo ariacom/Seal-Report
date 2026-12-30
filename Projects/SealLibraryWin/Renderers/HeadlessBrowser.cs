@@ -3,6 +3,7 @@
 // Licensed under the MIT License; see the LICENSE file at https://github.com/ariacom/Seal-Report.
 //
 using PuppeteerSharp;
+using Seal.Helpers;
 using Seal.Model;
 using System;
 using System.IO;
@@ -117,6 +118,21 @@ namespace Seal.Renderer
                 //some resource providers (e.g. the tiles of the Map view)
                 var userAgent = await result.Browser.GetUserAgentAsync();
                 await result.Page.SetUserAgentAsync(string.Format("SealReport/{0} (+https://sealreport.org) {1}", Repository.ProductVersion, userAgent));
+                //The page is a local file: without control, a script or a frame of the result could show any file of the server
+                await result.Page.SetRequestInterceptionAsync(true);
+                result.Page.Request += async (sender, e) =>
+                {
+                    try
+                    {
+                        if (IsAllowedRequest(e.Request.Url, htmlFilePath)) await e.Request.ContinueAsync();
+                        else
+                        {
+                            Helper.WriteLogEntry("Seal Headless Browser", System.Diagnostics.EventLogEntryType.Warning, "Access to a local file refused in the HTML result: " + e.Request.Url);
+                            await e.Request.AbortAsync();
+                        }
+                    }
+                    catch { } //Page or browser closed during the request
+                };
                 await result.Page.GoToAsync("file:///" + htmlFilePath, null, new WaitUntilNavigation[] { WaitUntilNavigation.Networkidle0, WaitUntilNavigation.DOMContentLoaded });
                 Thread.Sleep(200);
             }
@@ -126,6 +142,31 @@ namespace Seal.Renderer
                 throw;
             }
             return result;
+        }
+
+        //Local files that can be used by the HTML result: images, styles, scripts and fonts
+        static readonly string[] _localResourceExtensions = new[] { ".png", ".jpg", ".jpeg", ".gif", ".svg", ".webp", ".ico", ".bmp", ".css", ".js", ".woff", ".woff2", ".ttf", ".otf", ".eot" };
+
+        /// <summary>
+        /// True if the page showing an HTML result can request the URL: for the local files, only the result itself and its resources (images, styles, scripts and fonts)
+        /// </summary>
+        public static bool IsAllowedRequest(string url, string htmlFilePath)
+        {
+            if (string.IsNullOrEmpty(url) || !url.TrimStart().StartsWith("file:", StringComparison.OrdinalIgnoreCase)) return true;
+            try
+            {
+                var uri = new Uri(url);
+                var htmlUri = new Uri("file:///" + htmlFilePath);
+                //Another server (network share)
+                if (!string.Equals(uri.Host, htmlUri.Host, StringComparison.OrdinalIgnoreCase)) return false;
+                var path = Path.GetFullPath(uri.LocalPath);
+                if (path == Path.GetFullPath(htmlFilePath)) return true;
+                return _localResourceExtensions.Contains(Path.GetExtension(path).ToLower());
+            }
+            catch
+            {
+                return false;
+            }
         }
 
         /// <summary>

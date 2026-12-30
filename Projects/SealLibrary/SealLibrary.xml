@@ -3313,6 +3313,11 @@
             Returns true if the file name contains invalid characters
             </summary>
         </member>
+        <member name="M:Seal.Helpers.FileHelper.HasScriptReportName(System.String)">
+            <summary>
+            Returns true if the name of a report file or of a report shortcut starts with '@', the prefix of a Razor script
+            </summary>
+        </member>
         <member name="M:Seal.Helpers.FileHelper.GetUniqueFileName(System.String,System.String,System.Boolean)">
             <summary>
             Returns a unique file name in the directory of the given path, appending a number if the file exists. If lockFile is true, an empty file is created.
@@ -3580,10 +3585,17 @@
             to use instead of <see cref="M:Seal.Helpers.Helper.QuoteSingle(System.String)"/> for a value inserted in a SQL statement, as a backslash ending a value would escape the closing quote on MySQL and MariaDB.
             </summary>
         </member>
+        <member name="M:Seal.Helpers.Helper.ToCSharpLiteral(System.String)">
+            <summary>
+            Returns the input as a C# string literal, safe to insert anywhere in a script compiled by Razor, comments included:
+            every character other than an ASCII letter or digit is written as \uXXXX, so the input can end neither the literal, nor the line or the comment holding it.
+            To use for a value replacing a keyword in a script written by a designer (e.g. {EnumFilter}), as the keyword may be anywhere in the script.
+            </summary>
+        </member>
         <member name="M:Seal.Helpers.Helper.ToCSharpVerbatimLiteral(System.String)">
             <summary>
-            Returns the input as a C# verbatim string literal (@"..."), safe to insert in a script compiled by Razor:
-            only the double quote is special in a verbatim string and it is doubled (a backslash stays a plain character).
+            Returns the input as a C# verbatim string literal (@"..."): only the double quote is special in a verbatim string and it is doubled (a backslash stays a plain character).
+            The new lines are kept: for a value which may be inserted in a comment of a script, use <see cref="M:Seal.Helpers.Helper.ToCSharpLiteral(System.String)"/>.
             </summary>
         </member>
         <member name="M:Seal.Helpers.Helper.RemoveWhitespace(System.String)">
@@ -11198,6 +11210,11 @@
             True if DisplayName must be serialized
             </summary>
         </member>
+        <member name="F:Seal.Model.Report.NavigationName">
+            <summary>
+            Name of the report after a navigation (e.g. 'Report > Value'): built from the name of the source report and from values of its result, it is displayed as is and never executed as a script
+            </summary>
+        </member>
         <member name="P:Seal.Model.Report.DisplayNameEx">
             <summary>
             The final display name of the report. It may include script execution defined in DisplayName
@@ -12210,9 +12227,20 @@
             True if the security context can execute the report of a sub-report or report execution link (always true without security context). The result is cached per report path.
             </summary>
         </member>
+        <member name="F:Seal.Model.Report.UserViewParameters">
+            <summary>
+            Names of the view parameters changed by the result page when a report is viewed (buttons, menus and tabs selected), in addition to the parameters of the result options panel.
+            A custom view template calling processSubmitViewParameter() for another parameter must add its name here (e.g. in the Init Script of the server configuration): never a parameter rendered as code.
+            </summary>
+        </member>
+        <member name="M:Seal.Model.Report.isUserParameterValue(Seal.Model.Parameter,System.String)">
+            <summary>
+            True if a user viewing the report can set the parameter to the value: the value must have the type of the parameter and a text cannot contain active HTML content
+            </summary>
+        </member>
         <member name="M:Seal.Model.Report.UpdateViewParameter(System.String,System.String,System.String,System.Boolean)">
             <summary>
-            Helper to update a view parameter
+            Update a view parameter from the result page: only the parameters changed by the page (see <see cref="F:Seal.Model.Report.UserViewParameters"/>) or of the result options panel, an exception is thrown for another parameter or for an invalid value
             </summary>
         </member>
         <member name="P:Seal.Model.Report.ResultOptionParameters">
@@ -22416,6 +22444,11 @@
         <member name="M:Seal.Renderer.HeadlessBrowser.Open(Seal.Model.Repository,System.String)">
             <summary>
             Launch the browser and show an HTML result file, the page is returned when its resources are loaded and its scripts executed
+            </summary>
+        </member>
+        <member name="M:Seal.Renderer.HeadlessBrowser.IsAllowedRequest(System.String,System.String)">
+            <summary>
+            True if the page showing an HTML result can request the URL: for the local files, only the result itself and its resources (images, styles, scripts and fonts)
             </summary>
         </member>
         <member name="M:Seal.Renderer.HeadlessBrowser.GetElementPicture(PuppeteerSharp.IPage,System.String)">

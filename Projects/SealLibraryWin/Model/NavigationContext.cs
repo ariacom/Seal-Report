@@ -134,11 +134,13 @@ namespace Seal.Model
 
             if (previousNav == null)
             {
-                if (!string.IsNullOrEmpty(srcRestriction)) newReport.DisplayName = string.Format("{0} > {1}", newReport.ExecutionName, srcRestriction);
+                //Not the DisplayName: it is executed when it starts with '@', and the name of the file or the values of the result are not scripts
+                if (!string.IsNullOrEmpty(srcRestriction)) newReport.NavigationName = string.Format("{0} > {1}", newReport.ExecutionName, srcRestriction);
                 else
                 {
-                    newReport.DisplayName = newReport.ExecutionName;
-                    if (!string.IsNullOrEmpty(destLabel)) newReport.DisplayName += string.Format(" < {0}", destLabel);
+                    var navigationName = newReport.ExecutionName;
+                    if (!string.IsNullOrEmpty(destLabel)) navigationName += string.Format(" < {0}", destLabel);
+                    newReport.NavigationName = navigationName;
                 }
             }
             return new ReportExecution() { NavigationParameter = navigation, Report = newReport, RootReport = rootReport };

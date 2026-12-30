@@ -113,6 +113,12 @@ namespace Seal.Model
         [EditorBrowsable(EditorBrowsableState.Never)]
         public bool ShouldSerializeDisplayName() { return !string.IsNullOrEmpty(DisplayName); }
 
+        /// <summary>
+        /// Name of the report after a navigation (e.g. 'Report > Value'): built from the name of the source report and from values of its result, it is displayed as is and never executed as a script
+        /// </summary>
+        [XmlIgnore]
+        public string NavigationName = null;
+
         private string _displayNameEx = null;
         /// <summary>
         /// The final display name of the report. It may include script execution defined in DisplayName
@@ -122,6 +128,7 @@ namespace Seal.Model
         {
             get
             {
+                if (!string.IsNullOrEmpty(NavigationName)) return NavigationName;
                 if (!string.IsNullOrEmpty(_displayNameEx)) return _displayNameEx;
                 if (!string.IsNullOrEmpty(DisplayName))
                 {
@@ -1797,6 +1804,7 @@ namespace Seal.Model
             report.InitReferences();
             report.FilePath = FilePath;
             report.LastModification = LastModification;
+            report.NavigationName = NavigationName;
             return report;
         }
 
@@ -2980,7 +2988,37 @@ namespace Seal.Model
 
 
         /// <summary>
-        /// Helper to update a view parameter
+        /// Names of the view parameters changed by the result page when a report is viewed (buttons, menus and tabs selected), in addition to the parameters of the result options panel.
+        /// A custom view template calling processSubmitViewParameter() for another parameter must add its name here (e.g. in the Init Script of the server configuration): never a parameter rendered as code.
+        /// </summary>
+        public static readonly HashSet<string> UserViewParameters = new HashSet<string>() { "show_guide", "restriction_button", "information_mode", "messages_mode", Parameter.AutoScrollParameter, "model_menu_index", "tab_selected_index" };
+
+        /// <summary>
+        /// True if a user viewing the report can set the parameter to the value: the value must have the type of the parameter and a text cannot contain active HTML content
+        /// </summary>
+        static bool isUserParameterValue(Parameter parameter, string value)
+        {
+            if (string.IsNullOrEmpty(value)) return true;
+            switch (parameter.Type)
+            {
+                case ViewParameterType.Boolean:
+                    return bool.TryParse(value, out _);
+                case ViewParameterType.Numeric:
+                    return int.TryParse(value, out _);
+                case ViewParameterType.Double:
+                    return double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out _);
+                case ViewParameterType.Enum:
+                    //Several values are separated by '|' (e.g. tabs to show)
+                    var values = parameter.EnumValues;
+                    if (values.Contains(value) || value.Split('|').All(i => values.Contains(i))) return true;
+                    return !parameter.UseOnlyEnumValues && ReportCodeGuard.IsPlainValue(value);
+                default:
+                    return !ReportCodeGuard.HasActiveHtml(value);
+            }
+        }
+
+        /// <summary>
+        /// Update a view parameter from the result page: only the parameters changed by the page (see <see cref="UserViewParameters"/>) or of the result options panel, an exception is thrown for another parameter or for an invalid value
         /// </summary>
         public void UpdateViewParameter(string viewId, string parameterName, string parameterValue, bool resultOption)
         {
@@ -2995,9 +3033,14 @@ namespace Seal.Model
                 }
                 else
                 {
+                    if (!UserViewParameters.Contains(parameterName)) throw new Exception("Incorrect action");
                     parameter = view.Parameters.FirstOrDefault(i => i.Name == parameterName);
                 }
-                if (parameter != null) parameter.Value = parameterValue;
+                if (parameter != null)
+                {
+                    if (!isUserParameterValue(parameter, parameterValue)) throw new Exception("Incorrect parameter value");
+                    parameter.Value = parameterValue;
+                }
             }
         }
 

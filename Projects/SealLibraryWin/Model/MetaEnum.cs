@@ -567,8 +567,8 @@ namespace Seal.Model
                 try
                 {
                     var finalSQL = RazorHelper.CompileExecute(SqlDisplay, this);
-                    //The filter is typed by the end user and inserted in a string literal (e.g. LIKE '%{EnumFilter}%'): escape it to prevent SQL injection
-                    if (HasDynamicDisplay) finalSQL = finalSQL.Replace(Repository.EnumFilterKeyword + "}", Helper.EscapeSQLStringLiteral(Helper.NeutralizeKeywords(filter), _source.Connection != null ? _source.Connection.DatabaseType : DatabaseType.Standard));
+                    //The filter is typed by the end user and inserted in a string literal (e.g. LIKE '%{EnumFilter}%'): escape it to prevent SQL injection (a new line would also end a '--' comment containing the keyword)
+                    if (HasDynamicDisplay) finalSQL = finalSQL.Replace(Repository.EnumFilterKeyword + "}", Helper.EscapeSQLStringLiteral(Helper.NeutralizeKeywords((filter ?? "").Replace('\r', ' ').Replace('\n', ' ')), _source.Connection != null ? _source.Connection.DatabaseType : DatabaseType.Standard));
                     if (HasDynamicDisplay && dependencies != null)
                     {
                         foreach (var d in dependencies.Keys)
@@ -589,8 +589,8 @@ namespace Seal.Model
             if (!string.IsNullOrEmpty(ScriptDisplay))
             {
                 var finalScript = ScriptDisplay;
-                //The filter is typed by the end user and compiled in the script: a C# verbatim literal cannot be escaped with a backslash (unlike "..." built by QuoteDouble)
-                if (HasDynamicDisplay) finalScript = finalScript.Replace(Repository.EnumFilterKeyword + "}", Helper.ToCSharpVerbatimLiteral(Helper.NeutralizeKeywords(filter)));
+                //The filter is typed by the end user and compiled in the script, where the keyword may also be in a comment (e.g. in the default script): the literal cannot end the line or the comment
+                if (HasDynamicDisplay) finalScript = finalScript.Replace(Repository.EnumFilterKeyword + "}", Helper.ToCSharpLiteral(Helper.NeutralizeKeywords(filter)));
                 if (HasDynamicDisplay && dependencies != null)
                 {
                     foreach (var d in dependencies.Keys)

@@ -1584,7 +1584,7 @@ namespace Seal.Model
                     if (EnumValues.Count == 0) result = "\"\"";
                     foreach (string enumValue in EnumValues)
                     {
-                        Helper.AddValue(ref result, ",", Helper.QuoteCSharp(Helper.NeutralizeKeywords(enumValue)));
+                        Helper.AddValue(ref result, ",", Helper.ToCSharpLiteral(Helper.NeutralizeKeywords(enumValue)));
                     }
                     result = string.Format("new List<string>(){{{0}}}", result);
                 }

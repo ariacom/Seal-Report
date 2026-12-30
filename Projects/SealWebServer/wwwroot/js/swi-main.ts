@@ -865,7 +865,7 @@ class SWIMain {
         $("#report-body").empty();
         $(window).unbind("scroll");
 
-        $("#nav_button").html(name);
+        $("#nav_button").text(name);
         _main._reportPath = path;
         _main._lastReport.path = path;
         _main._lastReport.viewGUID = viewGUID;

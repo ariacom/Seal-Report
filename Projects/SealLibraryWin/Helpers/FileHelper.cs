@@ -149,6 +149,15 @@ namespace Seal.Helpers
         }
 
         /// <summary>
+        /// Returns true if the name of a report file or of a report shortcut starts with '@', the prefix of a Razor script
+        /// </summary>
+        public static bool HasScriptReportName(string path)
+        {
+            var name = Path.GetFileName(path ?? "").Trim();
+            return name.StartsWith('@') && (IsReportFile(name) || name.EndsWith("." + Repository.SealReportShortcutFileExtension, StringComparison.OrdinalIgnoreCase));
+        }
+
+        /// <summary>
         /// Returns a unique file name in the directory of the given path, appending a number if the file exists. If lockFile is true, an empty file is created.
         /// </summary>
         public static string GetUniqueFileName(string filePath, string newExtension = "", bool lockFile = false)

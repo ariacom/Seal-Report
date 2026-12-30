@@ -911,7 +911,7 @@ namespace SealWebServer.Controllers
                 string sourcePath = getFullPath(source);
                 string destinationPath = getFullPath(destination);
                 if (!System.IO.File.Exists(sourcePath)) throw new Exception("Error: source path is incorrect");
-                if (FileHelper.HasInvalidFileNameChars(Path.GetFileName(destinationPath))) throw new Exception(Translate("Error: the destination file name contains invalid characters."));
+                if (FileHelper.HasInvalidFileNameChars(Path.GetFileName(destinationPath)) || FileHelper.HasScriptReportName(Path.GetFullPath(destinationPath))) throw new Exception(Translate("Error: the destination file name contains invalid characters."));
                 //Repository folders accept report files as plain files, other files-only folders reject them
                 if (folderDest.files && !folderDest.IsRepository && (FileHelper.IsReportFile(sourcePath) || (file.isshortcut && file.isreport))) throw new Exception(Translate("Warning: only files (and not reports) can be copied to this folder."));
                 //A report moved or copied keeps its content (allowed), but a file renamed or copied as a report is checked as a new report against the report code level of the user
@@ -1009,7 +1009,7 @@ namespace SealWebServer.Controllers
                 //build a unique .srln file
                 string destDir = Path.GetDirectoryName(getFullPath(destination));
                 string shortcutFileName = shortcutName + "." + Repository.SealReportShortcutFileExtension;
-                if (FileHelper.HasInvalidFileNameChars(shortcutFileName)) throw new Exception(Translate("Error: the destination file name contains invalid characters."));
+                if (FileHelper.HasInvalidFileNameChars(shortcutFileName) || FileHelper.HasScriptReportName(shortcutFileName)) throw new Exception(Translate("Error: the destination file name contains invalid characters."));
                 string finalFullPath = FileHelper.GetUniqueFileName(destDir, shortcutFileName, "." + Repository.SealReportShortcutFileExtension);
 
                 var shortcut = new ReportShortcut()
@@ -1235,6 +1235,7 @@ namespace SealWebServer.Controllers
                 //Saving the file
                 var finalPath = Path.GetFullPath(FileHelper.GetUniqueFileName(Path.Combine(folderPath, fileName)));
                 if (!finalPath.StartsWith(Path.TrimEndingDirectorySeparator(folderPath) + Path.DirectorySeparatorChar)) throw new Exception("Error: invalid path");
+                if (FileHelper.HasScriptReportName(finalPath)) throw new Exception(Translate("Error: the destination file name contains invalid characters."));
                 byte[] content;
                 using (var memory = new MemoryStream())
                 {
