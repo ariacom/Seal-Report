@@ -32,6 +32,9 @@
     if (string.IsNullOrEmpty(tblName) && string.IsNullOrEmpty(sql))
     { tool.ExecResult = "Error: provide either table_name (a database table) or sql (a SELECT defining a custom table)."; return; }
 
+    var sqlError = (string.IsNullOrEmpty(sql) ? null : tool.CheckSql(sql)) ?? tool.CheckSql(tblName, false) ?? tool.CheckSql(alias, false);
+    if (sqlError != null) { tool.ExecResult = sqlError; return; }
+
     Func<MetaSource, string> backup = s => {
         if (!string.IsNullOrEmpty(s.FilePath) && File.Exists(s.FilePath)) {
             var b = s.FilePath + ".bak-" + DateTime.Now.ToString("yyyyMMddHHmmss");

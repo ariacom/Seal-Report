@@ -871,6 +871,14 @@
             Returns null if the SQL is accepted, otherwise the error to return to the agent. A refusal is written in the audit.
             </summary>
         </member>
+        <member name="M:Seal.AI.AIToolConfiguration.CheckSql(System.String,System.Boolean)">
+            <summary>
+            Checks a SQL text executed or saved in a data source by the tool with <see cref="F:Seal.Model.SecurityUser.CheckSql"/>.
+            Returns null if the SQL is accepted, otherwise the error to return to the agent. A refusal is written in the audit.
+            </summary>
+            <param name="sql">The SQL text</param>
+            <param name="isStatement">True for a complete statement, false for a part of a statement (name of a table or of a column, expression, join clause)</param>
+        </member>
         <member name="M:Seal.AI.AIToolConfiguration.CheckReportCode(System.String,System.String,System.String)">
             <summary>
             Checks the code (SQL, Razor scripts) of a report XML written by the tool, see <see cref="M:Seal.AI.AIToolConfiguration.CheckReportCode(System.String,System.String,System.String,System.Collections.Generic.IEnumerable{System.String})"/>.
@@ -3318,6 +3326,11 @@
             Returns true if the file name contains invalid characters
             </summary>
         </member>
+        <member name="M:Seal.Helpers.FileHelper.ExistsWithExactName(System.String)">
+            <summary>
+            Returns true if the file exists with exactly the name of the path: Windows also opens a file from its short name, with ending dots or spaces, or with the name of a stream (e.g. 'report.srex.' or 'report.srex::$DATA')
+            </summary>
+        </member>
         <member name="M:Seal.Helpers.FileHelper.HasScriptReportName(System.String)">
             <summary>
             Returns true if the name of a report file or of a report shortcut starts with '@', the prefix of a Razor script
@@ -3708,7 +3721,7 @@
         </member>
         <member name="M:Seal.Helpers.Helper.ToJS(System.String)">
             <summary>
-            Encode a string to be used in JavaScript
+            Encode a string to be used in a JavaScript string. The slash is also escaped: the text cannot close a comment or a regular expression.
             </summary>
         </member>
         <member name="M:Seal.Helpers.Helper.ToMomentJSFormat(System.Globalization.CultureInfo,System.String)">
@@ -4942,6 +4955,11 @@
             Canonical text of an element (formatting ignored) used to compare a class marked by <see cref="T:Seal.Model.SealCodeAttribute"/>.
             </summary>
         </member>
+        <member name="M:Seal.Helpers.ReportCodeGuard.CheckLinqItems(System.Xml.Linq.XElement,System.Type,System.Collections.Generic.List{Seal.Helpers.ReportCodeGuard.CodeItem},System.Int32,Seal.Model.SecurityUser)">
+            <summary>
+            The SQL texts of a model or of a source are C# code if the source is NoSQL: they are inserted in the LINQ query, compiled and executed on the server. They require the Scripts level.
+            </summary>
+        </member>
         <member name="M:Seal.Helpers.ReportCodeGuard.VisitViewParameters(System.Xml.Linq.XElement,System.String,System.Collections.Generic.List{Seal.Helpers.ReportCodeGuard.CodeItem},System.String,System.String,Seal.Model.SecurityUser)">
             <summary>
             Parameters of a view (or the view parameters of an output) rendered without encoding by the view template: a value must be a value of the template list or a plain value, otherwise it is code (Scripts level).
@@ -4960,7 +4978,7 @@
         <member name="T:Seal.Helpers.SqlGuard">
             <summary>
             Checks a SQL text written by a user or an AI Agent: one read statement only. It is a simple analysis of the text, called by the script set in <see cref="F:Seal.Model.SecurityUser.CheckSql"/>:
-            it refuses what it cannot read for sure (a backslash in a string, a dollar quote), and the rights of the database account stay the real protection.
+            it refuses what it cannot read for sure or what the databases read differently (a backslash in a string, a dollar quote, nested comments, a comment or a string crossing the end of a bracket...), and the rights of the database account stay the real protection.
             </summary>
         </member>
         <member name="M:Seal.Helpers.SqlGuard.Check(System.String,System.Boolean)">
@@ -16075,6 +16093,11 @@
         <member name="P:Seal.Model.ReportView.TemplateName">
             <summary>
             The name of the view template. View templates are defined in the repository Views folder.
+            </summary>
+        </member>
+        <member name="M:Seal.Model.ReportView.GetCurrentTemplateName(System.String)">
+            <summary>
+            Current name of a view template from the name saved in a report (names of the previous versions)
             </summary>
         </member>
         <member name="P:Seal.Model.ReportView.TemplateDescription">

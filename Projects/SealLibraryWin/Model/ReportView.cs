@@ -560,12 +560,20 @@ namespace Seal.Model
         {
             get
             {
-                if (_templateName == null) return "";
-                if (_templateName.EndsWith(" HTML")) return _templateName.Replace(" HTML", ""); //backward compatibility before 5.0
-                if (_templateName == "Model Container") return ("Container"); //backward compatibility before 6.1
-                return _templateName;
+                return GetCurrentTemplateName(_templateName);
             }
             set { _templateName = value; }
+        }
+
+        /// <summary>
+        /// Current name of a view template from the name saved in a report (names of the previous versions)
+        /// </summary>
+        public static string GetCurrentTemplateName(string name)
+        {
+            if (name == null) return "";
+            if (name.EndsWith(" HTML")) return name.Replace(" HTML", ""); //backward compatibility before 5.0
+            if (name == "Model Container") return ("Container"); //backward compatibility before 6.1
+            return name;
         }
 
         /// <summary>

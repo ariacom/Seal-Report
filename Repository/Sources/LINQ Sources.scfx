@@ -149,7 +149,7 @@
         metaTable.LogMessage("Version: " + version.SWIVersion);
              
         //Post SWILogin
-        var responsePost = client.GetAsync(url+"SWILogin?user=&amp;password=").Result;  
+        var responsePost = client.PostAsync(url+"SWILogin", new FormUrlEncodedContent(new Dictionary&lt;string, string&gt; { { "user", "" }, { "password", "" } })).Result;  
         string responseBody = responsePost.Content.ReadAsStringAsync().Result;
         dynamic login = JValue.Parse(responseBody);
         if (login.error != null) {

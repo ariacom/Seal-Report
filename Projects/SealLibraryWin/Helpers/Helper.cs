@@ -526,12 +526,12 @@ namespace Seal.Helpers
         }
 
         /// <summary>
-        /// Encode a string to be used in JavaScript
+        /// Encode a string to be used in a JavaScript string. The slash is also escaped: the text cannot close a comment or a regular expression.
         /// </summary>
         static public string ToJS(string value)
         {
             if (string.IsNullOrEmpty(value)) return "";
-            return HttpUtility.JavaScriptStringEncode(value);
+            return HttpUtility.JavaScriptStringEncode(value).Replace("/", "\\/");
         }
 
         /*

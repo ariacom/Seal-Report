@@ -34,6 +34,9 @@
         .FirstOrDefault(c => string.Equals(c.GUID, colGuid, StringComparison.OrdinalIgnoreCase));
     if (col == null) { tool.ExecResult = "Error: column_guid not found. Use datasource_get_detail to get the exact GUID."; return; }
 
+    var sqlError = source.IsNoSQL ? null : tool.CheckSql(sql, false);
+    if (sqlError != null) { tool.ExecResult = sqlError; return; }
+
     Func<MetaSource, string> backup = s => {
         if (!string.IsNullOrEmpty(s.FilePath) && File.Exists(s.FilePath)) {
             var b = s.FilePath + ".bak-" + DateTime.Now.ToString("yyyyMMddHHmmss");

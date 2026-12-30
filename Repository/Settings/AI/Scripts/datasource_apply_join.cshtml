@@ -32,6 +32,12 @@
     if (string.IsNullOrEmpty(srcDir) || !securityContext.HasFolderRight(srcDir, (int)FolderRight.Edit))
     { tool.ExecResult = "Error: editing data sources requires write (Edit) access to the source's folder, published via the group's Repository Folders. It is not enabled for your security group."; return; }
 
+    // The clause of a NoSQL source is C# code compiled with the LINQ query
+    if (source.IsNoSQL && !string.IsNullOrEmpty(clause) && tool.GetReportCodeLevel() < ReportCodeLevel.Scripts)
+    { tool.ExecResult = "Error: the join clause of a NoSQL source is C# code and requires the 'Scripts' report code level. Tell the user that an administrator must grant it."; return; }
+    var sqlError = source.IsNoSQL ? null : tool.CheckSql(clause, false);
+    if (sqlError != null) { tool.ExecResult = sqlError; return; }
+
     Func<string, MetaTable> findTable = n => source.MetaData.Tables.FirstOrDefault(t =>
         string.Equals(t.Name, n, StringComparison.OrdinalIgnoreCase) ||
         string.Equals(t.AliasName, n, StringComparison.OrdinalIgnoreCase) ||

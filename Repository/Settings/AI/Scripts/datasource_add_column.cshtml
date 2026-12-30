@@ -39,6 +39,9 @@
         string.Equals(t.Alias, tblName, StringComparison.OrdinalIgnoreCase));
     if (table == null) { tool.ExecResult = $"Error: table '{tblName}' not found in source '{source.Name}'."; return; }
 
+    var sqlError = source.IsNoSQL ? null : tool.CheckSql(colName, false);
+    if (sqlError != null) { tool.ExecResult = sqlError; return; }
+
     Func<MetaSource, string> backup = s => {
         if (!string.IsNullOrEmpty(s.FilePath) && File.Exists(s.FilePath)) {
             var b = s.FilePath + ".bak-" + DateTime.Now.ToString("yyyyMMddHHmmss");

@@ -253,8 +253,20 @@ namespace Seal.AI
         /// </summary>
         public string CheckSql(string sql)
         {
+            return CheckSql(sql, true);
+        }
+
+        /// <summary>
+        /// Checks a SQL text executed or saved in a data source by the tool with <see cref="SecurityUser.CheckSql"/>.
+        /// Returns null if the SQL is accepted, otherwise the error to return to the agent. A refusal is written in the audit.
+        /// </summary>
+        /// <param name="sql">The SQL text</param>
+        /// <param name="isStatement">True for a complete statement, false for a part of a statement (name of a table or of a column, expression, join clause)</param>
+        public string CheckSql(string sql, bool isStatement)
+        {
+            if (string.IsNullOrEmpty(sql) && !isStatement) return null;
             var user = CurrentToolCall?.SecurityContext;
-            var refusal = user?.GetSqlRefusal(sql, true);
+            var refusal = user?.GetSqlRefusal(sql, isStatement);
             if (refusal == null) return null;
             ReportCodeGuard.LogRefusal(user, null, GetReportCodeLevel(), new[] { refusal }, $"AI tool '{Name}'" + (CurrentToolCall?.AgentConfiguration != null ? $" of agent '{CurrentToolCall.AgentConfiguration.Name}'" : ""));
             return $"Error: this SQL is refused: {refusal}. Change the query, do not retry the same text.";

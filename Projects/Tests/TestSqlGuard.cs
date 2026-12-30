@@ -31,6 +31,38 @@ namespace Test
         }
 
         [TestMethod]
+        [DataRow("select 1 -- a comment\r\nfrom t")]
+        [DataRow("select [Order Date] from [Order Details] where a = 'x'")]
+        [DataRow("select array['a','b'], c[1], d[e[2]] from t where a = 'x'")]
+        [DataRow("select data #>> '{a,b}' from t\nwhere a = 'x'")]
+        [DataRow("select * from #temp\nwhere a = 'x'")]
+        [DataRow("select `Order Date` from `my-table`")]
+        public void SyntaxOfADatabaseIsAccepted(string sql)
+        {
+            Assert.IsNull(SqlGuard.Check(sql));
+        }
+
+        [TestMethod]
+        [DataRow("select 1 /* /* */ ; delete from t -- */ */")]
+        [DataRow("select 1 as [']; delete from t --']")]
+        [DataRow("select 1 as [--]; delete from t")]
+        [DataRow("select 1 as [/*]; delete from t --*/")]
+        [DataRow("select 1 as [a]]']; delete from t --']")]
+        [DataRow("select 1 --\r; delete from t")]
+        [DataRow("select 1 # '\n; delete from t -- '")]
+        [DataRow("select 1 --1; delete from t")]
+        [DataRow("select \"\\\"; delete from t -- \"")]
+        [DataRow("select q'[']'; delete from t --'] from dual")]
+        [DataRow("select 1 `; delete from t --`")]
+        [DataRow("select 1 /*M! ; delete from t */")]
+        [DataRow("select 1 drop table t")]
+        [DataRow("select 1 exec p")]
+        public void TextReadDifferentlyByADatabaseIsRefused(string sql)
+        {
+            Assert.IsNotNull(SqlGuard.Check(sql), sql);
+        }
+
+        [TestMethod]
         [DataRow("set statement_timeout = 0")]
         [DataRow("select 1; set statement_timeout = 0")]
         [DataRow("select 1; select 2;")]

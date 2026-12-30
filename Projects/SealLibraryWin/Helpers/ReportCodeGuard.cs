@@ -32,6 +32,8 @@ namespace Seal.Helpers
             //SQL text checked by SecurityUser.CheckSql
             public string Sql;
             public bool IsSqlStatement;
+            //The source (SQL or NoSQL) of the item is already checked
+            public bool SourceChecked;
         }
 
         /// <summary>
@@ -51,8 +53,8 @@ namespace Seal.Helpers
         static readonly object _typesLock = new object();
         static readonly Regex _restrictionTokenRegex = new Regex(@"\[[\w\-]+\]", RegexOptions.Compiled);
         static readonly Regex _restrictionMetadataRegex = new Regex(@"^(\s|\(|\)|\bAND\b|\bOR\b|\bNOT\b|&&|\|\||!)*$", RegexOptions.Compiled | RegexOptions.IgnoreCase);
-        //Plain value of a parameter rendered without encoding: no quote, parenthesis, brace, angle bracket, equal sign, ampersand or backslash, so it cannot leave its JavaScript, CSS or HTML context
-        static readonly Regex _plainValueRegex = new Regex(@"^[\p{L}\p{N}\s.,:;%#+\-/_*$!?|^~]*$", RegexOptions.Compiled);
+        //Plain value of a parameter rendered without encoding: no quote, parenthesis, brace, angle bracket, equal sign, ampersand or backslash, and no start or end of a comment, so it cannot leave its JavaScript, CSS or HTML context
+        static readonly Regex _plainValueRegex = new Regex(@"^(?!.*(/\*|\*/|//))[\p{L}\p{N}\s.,:;%#+\-/_*$!?|^~]*$", RegexOptions.Compiled | RegexOptions.Singleline);
         //Active HTML content: scripts, frames, embedded objects, event handlers, script URLs, controls attached to a form of the page (attributes form and formaction)
         static readonly Regex _activeHtmlRegex = new Regex(@"<\s*/?\s*(script|iframe|frame|frameset|object|embed|applet|link|meta|base|form|style|svg|math)\b|\bon[a-z]+\s*=|(javascript|vbscript|livescript)\s*:|data\s*:\s*text/html|\bsrcdoc\s*=|[\s""'/]form(action)?\s*=|expression\s*\(", RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
@@ -289,7 +291,7 @@ namespace Seal.Helpers
             value = (value ?? "").Trim();
             if (IsPlainValue(value)) return null;
             name = name ?? "";
-            const string plainHint = "use a value of its list or a plain value (no quote, parenthesis, brace, angle bracket, equal sign, ampersand or backslash)";
+            const string plainHint = "use a value of its list or a plain value (no quote, parenthesis, brace, angle bracket, equal sign, ampersand, backslash or comment)";
 
             if (name == "additional_js") return "it is JavaScript";
 
@@ -515,6 +517,7 @@ namespace Seal.Helpers
         static void Visit(XElement element, Type type, List<CodeItem> items, ReportCodeLevel inheritedLevel, SecurityUser user)
         {
             var label = GetLabel(element, type);
+            var firstItem = items.Count;
             if (type != null)
             {
                 var classAttribute = GetAttribute(type);
@@ -560,6 +563,50 @@ namespace Seal.Helpers
                 }
                 else VisitTyped(child, property.PropertyType, items, childLevel, user);
             }
+
+            if (type == typeof(ReportModel) || type == typeof(ReportSource)) CheckLinqItems(element, type, items, firstItem, user);
+        }
+
+        /// <summary>
+        /// The SQL texts of a model or of a source are C# code if the source is NoSQL: they are inserted in the LINQ query, compiled and executed on the server. They require the Scripts level.
+        /// </summary>
+        static void CheckLinqItems(XElement element, Type type, List<CodeItem> items, int firstItem, SecurityUser user)
+        {
+            var isLinq = type == typeof(ReportModel) ? IsLinqModel(element, user) : IsNoSQLSource(element, user);
+            foreach (var item in items.Skip(firstItem).Where(i => !i.SourceChecked))
+            {
+                //A sub-model has its own source: it is already checked
+                item.SourceChecked = true;
+                if (!isLinq || item.Level != ReportCodeLevel.Sql) continue;
+                item.Level = ReportCodeLevel.Scripts;
+                item.Message = item.Message.Replace("requires the Sql level", "requires the Scripts level") + " (C# code of a LINQ query: the data source is NoSQL)";
+                item.Sql = null;
+                //Not the same content as the SQL of a saved model which becomes a LINQ model
+                item.Key = "LINQ|" + item.Key;
+            }
+        }
+
+        //Source of a model as found by ReportModel.Source. If it is not sure (several sources or none for the GUID), a NoSQL source of the report is enough.
+        static bool IsLinqModel(XElement model, SecurityUser user)
+        {
+            var sources = model.Document.Root.Elements("Sources").Elements().ToList();
+            var guid = (string)model.Element("SourceGUID");
+            var candidates = sources.Where(i => guid != null && ((string)i.Element("GUID") == guid || (string)i.Element("MetaSourceGUID") == guid)).ToList();
+            return (candidates.Count > 0 ? candidates : sources).Any(i => IsNoSQLSource(i, user));
+        }
+
+        //The flag of the repository source replaces the one of the report. An unknown source is seen as NoSQL.
+        static bool IsNoSQLSource(XElement source, SecurityUser user)
+        {
+            if (source.Elements("IsNoSQL").Any(i => i.Value.Trim() == "true" || i.Value.Trim() == "1")) return true;
+            var guid = (string)source.Element("MetaSourceGUID");
+            if (string.IsNullOrEmpty(guid)) return false;
+            try
+            {
+                var metaSource = (user?.Security?.Repository ?? Repository.Instance).FindSource(guid);
+                return metaSource == null || metaSource.IsNoSQL;
+            }
+            catch { return true; }
         }
 
         /// <summary>
@@ -575,10 +622,12 @@ namespace Seal.Helpers
             var templates = new List<ReportViewTemplate>();
             if (!string.IsNullOrEmpty(templateName))
             {
-                var template = ViewTemplateResolver?.Invoke(templateName);
+                //Same name as the view: the names of the previous versions are converted
+                var template = ViewTemplateResolver?.Invoke(ReportView.GetCurrentTemplateName(templateName));
                 if (template != null) templates.Add(template);
             }
-            else
+            //No template or unknown template: all of them
+            if (templates.Count == 0)
             {
                 try { templates.AddRange(RepositoryServer.ViewTemplates); } catch { }
             }
@@ -732,7 +781,7 @@ namespace Seal.Helpers
 
             if (level == ReportCodeLevel.Metadata) return;
             var isStatement = propertyName == "Sql" && (type == typeof(MetaTable) || type == typeof(MetaEnum));
-            items.Add(new CodeItem() { Key = className + "|" + propertyName + "\n" + text, Level = level, Message = message, Sql = level == ReportCodeLevel.Sql ? text : null, IsSqlStatement = isStatement });
+            items.Add(new CodeItem() { Key = className + "|" + propertyName + "\n" + text, Level = level, Message = message, Sql = level == ReportCodeLevel.Sql ? element.Value : null, IsSqlStatement = isStatement });
         }
     }
 }

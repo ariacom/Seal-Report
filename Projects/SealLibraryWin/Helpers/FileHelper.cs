@@ -165,6 +165,19 @@ namespace Seal.Helpers
         }
 
         /// <summary>
+        /// Returns true if the file exists with exactly the name of the path: Windows also opens a file from its short name, with ending dots or spaces, or with the name of a stream (e.g. 'report.srex.' or 'report.srex::$DATA')
+        /// </summary>
+        public static bool ExistsWithExactName(string path)
+        {
+            if (string.IsNullOrEmpty(path) || !File.Exists(path)) return false;
+            var name = path.Substring(path.LastIndexOfAny(new[] { Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar }) + 1);
+            var directory = path.Substring(0, path.Length - name.Length);
+            if (name == "" || directory == "") return false;
+            var comparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+            return Directory.EnumerateFiles(directory).Any(i => string.Equals(Path.GetFileName(i), name, comparison));
+        }
+
+        /// <summary>
         /// Returns true if the name of a report file or of a report shortcut starts with '@', the prefix of a Razor script
         /// </summary>
         public static bool HasScriptReportName(string path)

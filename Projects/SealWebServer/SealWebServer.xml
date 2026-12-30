@@ -178,6 +178,7 @@
             <summary>
             Uses the session given by the client (sessionId returned by SWILogin, e.g. for an application calling the Web Interface).
             Only a key issued by the server and still alive is accepted: a value chosen by the client never creates a session (session fixation).
+            The session is ignored if the request comes from another web site not declared in 'AllowedOrigins': a link would attach the browser of the user to the session of someone else.
             </summary>
         </member>
         <member name="M:SealWebServer.Controllers.HomeController.IsCurrentSession(System.String)">
@@ -737,6 +738,11 @@
         <member name="M:SealWebServer.RequestOrigin.IsAllowed(Microsoft.AspNetCore.Http.HttpRequest,System.Collections.Generic.IEnumerable{System.String})">
             <summary>
             True if the request comes from a page of the Web Report Server, from a declared web site, or not from a page (e.g. a script or an application, which has no cookie of the user).
+            </summary>
+        </member>
+        <member name="M:SealWebServer.RequestOrigin.IsSessionAllowed(Microsoft.AspNetCore.Http.HttpRequest,System.Collections.Generic.IEnumerable{System.String})">
+            <summary>
+            True if the request can choose its session (parameter sessionId): same rule as IsAllowed, and the links of a declared web site (a browser sends no origin when a link is followed, only the referer).
             </summary>
         </member>
         <member name="T:SealWebServer.Startup">

@@ -1193,7 +1193,7 @@ namespace SealWebServer.Controllers
             SWIFolder targetFolder = getFolder(SWIFolder.GetParentPath(targetPath));
             if (targetFolder.right == 0) throw new Exception("Error: no right on the shortcut target");
 
-            if (!System.IO.File.Exists(getFullPath(targetPath))) throw new Exception("Error: the shortcut target cannot be found");
+            if (!FileHelper.ExistsWithExactName(getFullPath(targetPath))) throw new Exception("Error: the shortcut target cannot be found");
 
             effectiveRight = Math.Min(shortcutFolder.right, targetFolder.right);
             return targetPath;
@@ -1215,7 +1215,7 @@ namespace SealWebServer.Controllers
                 {
                     SWIFolder targetFolder = getFolder(SWIFolder.GetParentPath(targetPath));
                     string targetFullPath = getFullPath(targetPath);
-                    if (targetFolder.right != 0 && System.IO.File.Exists(targetFullPath))
+                    if (targetFolder.right != 0 && FileHelper.ExistsWithExactName(targetFullPath))
                     {
                         file.targetpath = targetPath;
                         file.isreport = FileHelper.IsReportFile(targetPath);
