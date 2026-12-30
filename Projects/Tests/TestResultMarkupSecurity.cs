@@ -218,6 +218,38 @@ namespace Test
         }
 
         [TestMethod]
+        public void LogToolReadsOnlyTheDailyLogs()
+        {
+            var tool = _repository.AIConfiguration.AITools.First(i => i.Name == "log_read");
+            string read(string type, string date) => tool.Execute(new AIToolCall()
+            {
+                Name = tool.Name,
+                SecurityContext = newUser("test_log"),
+                Arguments = System.Text.Json.JsonSerializer.Serialize(new { type, date })
+            });
+            //File having the name of a log outside the logs folder
+            var folder = Path.Combine(Path.GetTempPath(), "seal_test_log_" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(folder);
+            File.WriteAllText(Path.Combine(folder, "events_2001_02_03.txt"), "sealmark");
+            try
+            {
+                var outside = Path.Combine(folder, "events");
+                foreach (var type in new[] { outside, Path.GetRelativePath(_repository.LogsFolder, outside), "../events", "other", "", null })
+                {
+                    var result = read(type, "2001-02-03");
+                    StringAssert.StartsWith(result, "Error:", $"'{type}' accepted: {result}");
+                    Assert.DoesNotContain("sealmark", result);
+                }
+                foreach (var type in new[] { "events", "executions", "schedules", "Events" })
+                    Assert.AreEqual($"No log file found: {type.ToLower()}_2001_02_03.txt", read(type, "2001-02-03"));
+            }
+            finally
+            {
+                Directory.Delete(folder, true);
+            }
+        }
+
+        [TestMethod]
         [DataRow("Excel", "header_logo_file", @"\\server\share\a.png", false)]
         [DataRow("Excel", "header_logo_file", "//server/share/a.png", false)]
         [DataRow("Excel", "header_logo_file", @"C:\Temp\a.png", false)]

@@ -13,6 +13,15 @@
     var keyword  = args.TryGetProperty("keyword",   out var kp)  ? kp.GetString()      : null;
     var maxLines = args.TryGetProperty("max_lines", out var mlp) ? mlp.GetInt32()      : 200;
 
+    // Only the daily logs of the server: the type is a part of the file name
+    var types = new[] { Seal.Helpers.Helper.DailyLogEvents, Seal.Helpers.Helper.DailyLogExecutions, Seal.Helpers.Helper.DailyLogSchedules };
+    type = types.FirstOrDefault(i => string.Equals(i, type?.Trim(), StringComparison.OrdinalIgnoreCase));
+    if (type == null)
+    {
+        tool.ExecResult = $"Error: unknown log type. Use one of: {string.Join(", ", types)}.";
+        return;
+    }
+
     DateTime logDate;
     if (string.IsNullOrEmpty(date) || !DateTime.TryParse(date, out logDate))
         logDate = DateTime.Today;

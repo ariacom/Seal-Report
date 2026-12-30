@@ -67,10 +67,10 @@ namespace Test
             Assert.IsEmpty(invalid);
         }
 
-        //Actions which can be called without [ChangesData]: they only read data, or they are the login, the links to a report or a page, or the actions of a report execution (protected by the random execution GUID)
+        //Actions which can be called without [ChangesData]: they only read data, or they are the single sign-on, the links to a report or a page, or the actions of a report execution (protected by the random execution GUID)
         static readonly HashSet<string> _otherActions = new HashSet<string>()
         {
-            "Main", "Login", "AccountLink", "AccountLogout", "SWILogin", "McpAuthorize",
+            "Main", "Login", "AccountLink", "AccountLogout", "McpAuthorize",
             "SWExecuteReport", "SWExecuteReportToResult", "SWExecuteReportExecutions", "SWViewFile", "SWIViewHelpFile",
             "ActionExecuteReport", "ActionResetRestrictions", "ActionNavigate", "ActionGetNavigationLinks", "ActionRefreshReport", "Result", "OutputResult", "ActionCancelReport", "ActionUpdateViewParameter",
             "ViewResult", "ActionSendFeedback", "HtmlResultFile", "ActionGetTableData", "ActionUpdateEnumValues", "ActionGetEnumValues", "ActionExecuteFromTrigger", "ActionExecuteFromTriggerNewWindow", "ActionSaveWebScheduleRestrictions",
