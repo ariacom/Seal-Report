@@ -1323,6 +1323,26 @@ namespace Seal.Model
         /// </summary>
         public bool HasFolderRight(string physDir, int minRight)
         {
+            var folder = findPhysicalFolder(physDir);
+            if (folder == null || folder.right == 0) return false;
+            //Rights are ordered: Execute < ExecuteReportOuput < Schedule < Edit
+            return folder.right >= minRight;
+        }
+
+        /// <summary>
+        /// Returns true if the user can read the definition (XML) of the reports of the physical directory: right to edit the reports or to download them.
+        /// </summary>
+        public bool CanReadReportDefinition(string physDir)
+        {
+            var folder = findPhysicalFolder(physDir);
+            return folder != null && (folder.right >= (int)FolderRight.Edit || (folder.right > 0 && folder.reportdownload));
+        }
+
+        /// <summary>
+        /// Folder of the user for a physical directory, null if the directory is not one of his folders
+        /// </summary>
+        SWIFolder findPhysicalFolder(string physDir)
+        {
             var repo = Repository.Instance;
             string swiPath;
             if (isInFolder(physDir, repo.ReportsFolder))
@@ -1333,9 +1353,9 @@ namespace Seal.Model
             }
             else if (isInFolder(physDir, repo.PersonalFolder))
             {
-                if (PersonalFolderRight == PersonalFolderRight.None) return false;
+                if (PersonalFolderRight == PersonalFolderRight.None) return null;
                 var pud = repo.GetPersonalFolder(this);
-                if (!isInFolder(physDir, pud)) return false;
+                if (!isInFolder(physDir, pud)) return null;
                 swiPath = string.Equals(physDir, pud, StringComparison.OrdinalIgnoreCase)
                     ? SWIFolder.GetPersonalRoot()
                     : SWIFolder.GetPersonalRoot() + physDir.Substring(pud.Length);
@@ -1347,12 +1367,9 @@ namespace Seal.Model
                     ? SWIFolder.GetRepositoryRoot()
                     : SWIFolder.GetRepositoryRoot() + physDir.Substring(repo.RepositoryPath.Length);
             }
-            else return false; // unknown root – deny
+            else return null; // unknown root – deny
 
-            var folder = AllFolders.FirstOrDefault(f => f.path == swiPath);
-            if (folder == null || folder.right == 0) return false;
-            //Rights are ordered: Execute < ExecuteReportOuput < Schedule < Edit
-            return folder.right >= minRight;
+            return AllFolders.FirstOrDefault(f => f.path == swiPath);
         }
 
     }

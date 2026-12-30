@@ -47,7 +47,7 @@
                         var xDateTimeSerieValues = axisCount > 0 ? string.Join(",", serie.ChartXDateTimeSerieValues.Split(',').Take(axisCount)) : serie.ChartXDateTimeSerieValues;
                         if (reportModel.ExecPlotlyChartType != "pie" && !string.IsNullOrEmpty(view.GetValue("plotly_color_mappings")))
                         {
-                            color = "colorMappings['" + serie.SerieDisplayName + "']";
+                            color = "colorMappings['" + Helper.ToJS(serie.SerieDisplayName) + "']";
                         }
                         <text>
                         {

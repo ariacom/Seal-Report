@@ -33,6 +33,8 @@
 
     if (!securityContext.HasFolderRight(Path.GetDirectoryName(fullPath), 1))
         { tool.ExecResult = $"Error: access denied to '{path}'."; return; }
+    if (!securityContext.CanReadReportDefinition(Path.GetDirectoryName(fullPath)))
+        { tool.ExecResult = $"Error: no right to download the report definition of '{path}' (right 'Edit' or report download of the folder). The report can still be executed, and report_get_detail describes it."; return; }
 
     try   { tool.ExecResult = File.ReadAllText(fullPath); }
     catch (Exception ex) { tool.ExecResult = $"Error: {ex.Message}"; }

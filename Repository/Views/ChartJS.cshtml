@@ -69,7 +69,7 @@
                 var color = "colors" + (chartType == "pie" || chartType == "polarArea" ? "" : "[" + page.Series.IndexOf(serie) + "]");
                 if (chartType != "pie" && chartType != "polarArea" && !string.IsNullOrEmpty(view.GetValue("chartjs_color_mappings")))
                 {
-                    color = "colorMappings['" + serie.SerieDisplayName + "']";
+                    color = "colorMappings['" + Helper.ToJS(serie.SerieDisplayName) + "']";
                 }
 
                 var data = "";

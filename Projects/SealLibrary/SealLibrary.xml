@@ -21303,6 +21303,16 @@
             otherwise the folder right must be at least minRight, e.g. FolderRight.Edit for write operations).
             </summary>
         </member>
+        <member name="M:Seal.Model.SecurityUser.CanReadReportDefinition(System.String)">
+            <summary>
+            Returns true if the user can read the definition (XML) of the reports of the physical directory: right to edit the reports or to download them.
+            </summary>
+        </member>
+        <member name="M:Seal.Model.SecurityUser.findPhysicalFolder(System.String)">
+            <summary>
+            Folder of the user for a physical directory, null if the directory is not one of his folders
+            </summary>
+        </member>
         <member name="T:Seal.Model.RecentFileItem">
             <summary>
             Store recent file for the user's profile

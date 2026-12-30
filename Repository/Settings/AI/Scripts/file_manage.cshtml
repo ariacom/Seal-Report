@@ -94,6 +94,9 @@
             ? Path.Combine(sourceDir, dest)
             : ResolveDestination(dest, GetSourceRoot(sourceFull));
         if (!IsWithinRoots(destFull)) { tool.ExecResult = $"Error: destination '{dest}' is outside the Reports and Personal folders."; return; }
+        // On Windows, ':' in a file name designates a stream of the file: 'x.srex::$DATA' is the report 'x.srex' without its extension
+        if (Seal.Helpers.FileHelper.HasInvalidFileNameChars(Path.GetFileName(sourceFull)) || Seal.Helpers.FileHelper.HasInvalidFileNameChars(Path.GetFileName(destFull)) || Seal.Helpers.FileHelper.HasScriptReportName(Path.GetFullPath(destFull)))
+            { tool.ExecResult = "Error: the file name contains invalid characters."; return; }
         var destDir  = Path.GetDirectoryName(destFull);
 
         // A report copied or moved on the server keeps its content (allowed), but a file renamed or copied as a report
@@ -125,8 +128,12 @@
                 { tool.ExecResult = $"Error: read access denied to source '{path}'."; return; }
             if (!securityContext.HasFolderRight(destDir, (int)FolderRight.Edit))
                 { tool.ExecResult = $"Error: write access denied to destination '{dest}'."; return; }
+            // The copy of a report gives access to its definition
+            var isReport = Path.GetFullPath(sourceFull).EndsWith(reportExtension, StringComparison.OrdinalIgnoreCase);
+            if (isReport && !securityContext.CanReadReportDefinition(sourceDir))
+                { tool.ExecResult = $"Error: no right to download the report definition of '{path}': it cannot be copied."; return; }
             if (!Directory.Exists(destDir)) Directory.CreateDirectory(destDir);
-            if (sourceFull.EndsWith("." + Repository.SealReportFileExtension, StringComparison.OrdinalIgnoreCase))
+            if (isReport)
             {
                 var report = Report.LoadFromFile(sourceFull, repo, false);
                 report.InitGUIDs();

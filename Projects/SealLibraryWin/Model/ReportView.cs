@@ -1753,7 +1753,7 @@ namespace Seal.Model
                     var navigation = Model.GetNavigation(this, ((ResultCell[])key)[0], true);
                     if (!string.IsNullOrEmpty(navigation))
                     {
-                        page.ChartNavigations.Add($"\"{navigation}\"");
+                        page.ChartNavigations.Add(HttpUtility.JavaScriptStringEncode(navigation, true));
                     }
                 }
             }

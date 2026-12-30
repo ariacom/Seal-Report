@@ -910,6 +910,8 @@ namespace SealWebServer.Controllers
                 //the management right of a shortcut (.srln) is the right on its own folder, not the resolved target
                 int manageRight = file.isshortcut ? folderSource.right : file.right;
                 if (!copy && (FolderRight)manageRight != FolderRight.Edit) throw new Exception("Error: no right to edit this report or file");
+                //The copy of a report gives access to its definition
+                if (copy && file.isreport && !file.isshortcut && (FolderRight)file.right != FolderRight.Edit && !file.reportdownload) throw new Exception("Error: no right to download the report definition.");
 
                 SWIFolder folderDest = getParentFolder(destination);
                 if ((FolderRight)folderDest.right != FolderRight.Edit) throw new Exception("Error: no right to edit on the destination folder");
