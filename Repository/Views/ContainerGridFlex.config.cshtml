@@ -10,7 +10,7 @@
     Template.Parameters.Add(new Parameter() { Name = "items_css", Type = ViewParameterType.Text, TextValue = "", DisplayName = "Items CSS Styles", Description = "CSS styles apply to the items. One CSS style per line (line 1 is for item 1, line 2 for item 2, etc.).", TextSamples = ReportViewTemplate.GridFlexItemParameterSample});
     Template.Parameters.Add(new Parameter()
             {
-                Name = "items_css_print",
+                Name = "items_css_print", IsText = true,
                 Type = ViewParameterType.Text,
                 TextValue = "",
                 DisplayName = "Items CSS Styles for the HTML Print result",

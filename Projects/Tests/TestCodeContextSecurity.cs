@@ -156,5 +156,61 @@ namespace Test
             Assert.IsNotNull(tool.CheckSql("SELECT 1 AS a) x; CREATE TABLE p(a int); SELECT * FROM (SELECT 1 AS a"));
             Assert.IsNotNull(tool.CheckSql("a + b"));
         }
+
+        /// <summary>
+        /// A view parameter accepts any text only if it is declared by its template (Parameter.IsText).
+        /// </summary>
+        [TestMethod]
+        public void OnlyDeclaredTextParametersAcceptAnyText()
+        {
+            string view(string template, string name, string value) => ReportXml("", "", $"<ReportView><GUID>v</GUID><Name>v</Name><TemplateName>{template}</TemplateName><Parameters><Parameter><Name>{name}</Name><Value>{System.Security.SecurityElement.Escape(value)}</Value></Parameter></Parameters></ReportView>");
+            string[] check(string xml, string existing = null) => ReportCodeGuard.Check(xml, existing, ReportCodeLevel.Metadata).ToArray();
+            const string text = "L'été (\"A\" & B) = <b>{0}</b>";
+
+            foreach (var item in new[] { "Chart JS|chartjs_title", "Data Table|columns_hidden", "Map|map_colors", "Map|map_latitude", "Gauge|gauge_value_format", "Tab Page|tab_description", "Widget|widget_title", "Report|report_description" })
+                Assert.IsEmpty(check(view(item.Split('|')[0], item.Split('|')[1], text)), item);
+
+            //Not declared as a text, unknown parameter, unknown template
+            StringAssert.Contains(check(view("KPI", "kpi_trend_color", text)).Single(), "not declared as a text");
+            StringAssert.Contains(check(view("Map", "map_center", text)).Single(), "not declared as a text");
+            StringAssert.Contains(check(view("Map", "map_height", text)).Single(), "not declared as a text");
+            StringAssert.Contains(check(view("Map", "unknown_parameter", text)).Single(), "is unknown");
+            StringAssert.Contains(check(view("Unknown template", "unknown_parameter", text)).Single(), "is unknown");
+            StringAssert.Contains(check(view("Report", "additional_js", text)).Single(), "rendered as code");
+            Assert.IsEmpty(check(view("Map", "unknown_parameter", "10")));
+            Assert.IsEmpty(check(view("Map", "map_center", "46.8,-8.2")));
+            Assert.IsEmpty(check(view("Container Grid Flex", "container_css", "display:grid;\r\ngrid-template-columns:repeat(auto-fit, minmax(340px, 1fr));")));
+
+            //A saved value is kept, the Scripts level accepts all
+            var saved = view("Map", "unknown_parameter", text);
+            Assert.IsEmpty(check(saved, saved));
+            Assert.IsEmpty(ReportCodeGuard.Check(saved, null, ReportCodeLevel.Scripts));
+        }
+
+        /// <summary>
+        /// Every free text parameter of the view templates is classified: rendered as code, text (IsText), typed by its name, or plain value. A new parameter must be added to one of them.
+        /// </summary>
+        [TestMethod]
+        public void FreeTextParametersAreClassified()
+        {
+            var plain = new[] { "kpi_trend_color", "kpi_trend_icon", "kpi_goal_color", "kpi_goal_icon", "map_center" };
+            var errors = new System.Collections.Generic.List<string>();
+            int texts = 0;
+            foreach (var template in RepositoryServer.ViewTemplates.Where(i => string.IsNullOrEmpty(i.RendererType)))
+            {
+                Assert.AreEqual("", template.Error ?? "", template.Name);
+                foreach (var parameter in template.Parameters)
+                {
+                    var isRaw = template.RawParameterNames.Contains(parameter.Name);
+                    if (parameter.IsText) texts++;
+                    if (parameter.IsText && isRaw) errors.Add($"{template.Name}.{parameter.Name}: declared as a text but rendered as code");
+                    var isFree = (parameter.Type == ViewParameterType.String || parameter.Type == ViewParameterType.Text) && parameter.Enums == null;
+                    var isTyped = parameter.Name.EndsWith("_css") || parameter.Name.EndsWith("_class") || parameter.Name.EndsWith("_colors");
+                    if (isFree && !isRaw && !parameter.IsText && !isTyped && !plain.Contains(parameter.Name)) errors.Add($"{template.Name}.{parameter.Name}: not classified");
+                }
+            }
+            Assert.IsGreaterThan(30, texts);
+            Assert.IsEmpty(errors, string.Join("\n", errors));
+        }
     }
 }

@@ -9,7 +9,7 @@
     //Parameters for this template
     Template.Parameters.Add(new Parameter() { Name = "card_show_name", BoolValue = true, DisplayName = "Show element name", Description = "If true, the element name is displayed in the card." });
     Template.Parameters.Add(new Parameter() { Name = "card_show_title", BoolValue = true, DisplayName = "Show title", Description = "If true, the title is displayed in the card." });
-    Template.Parameters.Add(new Parameter() { Name = "card_title", Type = ViewParameterType.Text, DisplayName = "Title", Description = "Title of the card." });
+    Template.Parameters.Add(new Parameter() { Name = "card_title", IsText = true, Type = ViewParameterType.Text, DisplayName = "Title", Description = "Title of the card." });
     Template.Parameters.Add(new Parameter() { Name = "title_column", NumericValue = 0, DisplayName = "Column used for title", Description = "If set, the values of the column specified is used for the title of the card." });
     Template.Parameters.Add(new Parameter() { Name = "invert_name_title", BoolValue = false, DisplayName = "Invert name and title", Description = "If true, the texts of the element name and the title are inverted." });
     Template.Parameters.Add(new Parameter() { Name = "card_rows", NumericValue = 0, DisplayName = "Number of rows", Description = "The number of rows to use in the source table to generate the card. If 0, all rows are used." });

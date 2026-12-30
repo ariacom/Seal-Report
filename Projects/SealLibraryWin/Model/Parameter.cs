@@ -259,6 +259,13 @@ namespace Seal.Model
         public ReportCodeLevel CodeLevel { get; set; } = ReportCodeLevel.Metadata;
 
         /// <summary>
+        /// Set by a template: the value is a free text (title, name of a column...) always encoded by the template, a web user or an AI Agent can write any text.
+        /// Without this declaration, only a value of the list, a value of the expected type (color, CSS...) or a plain value is accepted below the Scripts level (see <see cref="Seal.Helpers.ReportCodeGuard"/>).
+        /// </summary>
+        [XmlIgnore]
+        public bool IsText { get; set; } = false;
+
+        /// <summary>
         /// The parameter value
         /// </summary>
 #if WINDOWS

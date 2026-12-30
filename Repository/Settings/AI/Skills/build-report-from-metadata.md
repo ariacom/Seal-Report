@@ -167,7 +167,9 @@ one restriction per value joined by AND (no row) and never `Contains` with a lis
   Scripts level: colors as `['#1f77b4','green','rgba(0,0,0,0.5)']`, color mappings as
   `'ok':'green','ko':'#ff0000'`, CSS declarations `property: value;` (no `url(`), class
   names, HTML without script or event handler (also the text of a Free view), gauge zones
-  `[0.3,'#30B32D'],[1,'red']`, and an existing report path for `widget_exec_report`.
+  `[0.3,'#30B32D'],[1,'red']`. A parameter marked "not a free text" by
+  `view_template_get_parameters` only accepts a plain value; titles and column names
+  accept any text. A parameter unknown in the template is refused.
   `<ContainsHtml>` and the advanced options (`gauge_options`, `map_options`) other than
   plain `name:value` pairs require the Scripts level.
 - **Outer joins** for one report ("even those without orders"): `<JoinOverrides>`

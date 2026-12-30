@@ -33,7 +33,8 @@
         }
         else if (p.Type == ViewParameterType.Boolean) values = "True, False";
         else if (p.TextSamples != null && p.TextSamples.Length > 0) values = "e.g.: " + string.Join(" / ", p.TextSamples.Select(i => i.Split('|')[0].Replace("\r", " ").Replace("\n", " ")).Take(5));
-        var level = raw.Contains(p.Name) || p.CodeLevel > ReportCodeLevel.Metadata ? " [rendered as code: a value outside its list must be plain text (no quote, parenthesis, brace, angle bracket, equal sign, ampersand, backslash) below the Scripts level]" : "";
+        var isFree = p.Type != ViewParameterType.Boolean && p.Type != ViewParameterType.Numeric && p.Type != ViewParameterType.Double && !(p.Enums != null && p.UseOnlyEnumValues);
+        var level = raw.Contains(p.Name) || p.CodeLevel > ReportCodeLevel.Metadata || (isFree && !p.IsText) ? " [not a free text: a value outside its list must be plain text (no quote, parenthesis, brace, angle bracket, equal sign, ampersand, backslash) below the Scripts level]" : "";
         var description = (p.Description ?? "").Replace("\r", " ").Replace("\n", " ").Trim();
         var defaultValue = (p.Value ?? "").Replace("\r", " ").Replace("\n", " ");
         if (defaultValue.Length > 100) defaultValue = defaultValue.Substring(0, 100) + "…";

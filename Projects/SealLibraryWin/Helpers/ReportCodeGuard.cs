@@ -610,7 +610,8 @@ namespace Seal.Helpers
         }
 
         /// <summary>
-        /// Parameters of a view (or the view parameters of an output) rendered without encoding by the view template: a value must be a value of the template list or a plain value, otherwise it is code (Scripts level).
+        /// Parameters of a view (or the view parameters of an output): a value must be a value of the template list, a value of the expected type or a plain value, otherwise it is code (Scripts level).
+        /// Any text is accepted only for a parameter declared with <see cref="Parameter.IsText"/> and never rendered without encoding by the view template. An unknown parameter is not a text.
         /// </summary>
         static void VisitViewParameters(XElement element, string label, List<CodeItem> items, string templateName, string listName, SecurityUser user)
         {
@@ -631,24 +632,27 @@ namespace Seal.Helpers
             {
                 try { templates.AddRange(RepositoryServer.ViewTemplates); } catch { }
             }
-            if (templates.Count == 0) return;
 
             foreach (var parameter in parameters)
             {
                 var name = (string)parameter.Element("Name");
                 var value = Normalize((string)parameter.Element("Value"));
                 if (string.IsNullOrEmpty(name) || IsPlainValue(value)) continue;
-                var definitions = templates.Where(i => i.RawParameterNames.Contains(name)).Select(i => i.Parameters.FirstOrDefault(j => j.Name == name)).ToList();
-                if (definitions.Count == 0) continue;
+                var isRaw = templates.Any(i => i.RawParameterNames.Contains(name));
+                var definitions = templates.Where(i => isRaw ? i.RawParameterNames.Contains(name) : i.Parameters.Exists(j => j.Name == name)).Select(i => i.Parameters.FirstOrDefault(j => j.Name == name)).ToList();
+                //A free text encoded by the template
+                if (!isRaw && definitions.Count > 0 && definitions.All(i => i.IsText)) continue;
                 //A value of the list proposed by the template is safe
-                if (definitions.All(i => i != null && i.Enums != null && i.EnumValues.Contains(value))) continue;
+                if (definitions.Count > 0 && definitions.All(i => i != null && i.Enums != null && i.EnumValues.Contains(value))) continue;
                 //A value of the expected type (colors, CSS, HTML without active content, report path) is safe
-                if (CheckRawParameter(name, value, user, out _) == null) continue;
+                var error = CheckRawParameter(name, value, user, out _);
+                if (error == null) continue;
+                var reason = isRaw ? "is rendered as code (JavaScript, CSS or HTML)" : (definitions.Count > 0 ? "is not declared as a text by the view template" : "is unknown in the view template");
                 items.Add(new CodeItem()
                 {
                     Key = "Parameter|" + name + "\n" + value,
                     Level = ReportCodeLevel.Scripts,
-                    Message = $"the value of the parameter '{name}' of {label} is rendered as code (JavaScript, CSS or HTML) and requires the Scripts level: {CheckRawParameter(name, value, user, out _)}"
+                    Message = $"the value of the parameter '{name}' of {label} {reason} and requires the Scripts level: {error}"
                 });
             }
         }

@@ -28,8 +28,8 @@
     Template.Parameters.Add(new Parameter() { Name = "gauge_show_splitline", DisplayName = "Show split lines", BoolValue = true, Description = "If true, the major tick lines are displayed on the gauge axis." });
     Template.Parameters.Add(new Parameter() { Name = "gauge_show_ticks", DisplayName = "Show minor ticks", BoolValue = true, Description = "If true, the minor tick lines are displayed on the gauge axis." });
 
-    Template.Parameters.Add(new Parameter() { Name = "gauge_title", DisplayName = "Title", TextValue = "", Description = "Optional title (name) displayed with the gauge value." });
-    Template.Parameters.Add(new Parameter() { Name = "gauge_value_format", DisplayName = "Value format", TextValue = "{value}", Description = "The format of the value displayed in the center of the gauge. Use the keyword {value} for the value (e.g. '{value} $').", TextSamples = new string[] { "{value}", "{value} $", "{value}%" } });
+    Template.Parameters.Add(new Parameter() { Name = "gauge_title", IsText = true, DisplayName = "Title", TextValue = "", Description = "Optional title (name) displayed with the gauge value." });
+    Template.Parameters.Add(new Parameter() { Name = "gauge_value_format", IsText = true, DisplayName = "Value format", TextValue = "{value}", Description = "The format of the value displayed in the center of the gauge. Use the keyword {value} for the value (e.g. '{value} $').", TextSamples = new string[] { "{value}", "{value} $", "{value}%" } });
     Template.Parameters.Add(new Parameter() { Name = "gauge_value_color", DisplayName = "Value color", TextValue = "", Description = "The color of the value displayed in the center of the gauge. If empty, the ECharts default color is used.", Enums = new string[] { "", "black", "green", "#5470c6" }, UseOnlyEnumValues = false });
     Template.Parameters.Add(new Parameter() { Name = "gauge_value_fontsize", DisplayName = "Value font size", NumericValue = 0, Description = "The font size in pixels of the value displayed in the center of the gauge. If 0, the ECharts default size is used." });
 

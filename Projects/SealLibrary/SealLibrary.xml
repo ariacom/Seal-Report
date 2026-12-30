@@ -4962,7 +4962,8 @@
         </member>
         <member name="M:Seal.Helpers.ReportCodeGuard.VisitViewParameters(System.Xml.Linq.XElement,System.String,System.Collections.Generic.List{Seal.Helpers.ReportCodeGuard.CodeItem},System.String,System.String,Seal.Model.SecurityUser)">
             <summary>
-            Parameters of a view (or the view parameters of an output) rendered without encoding by the view template: a value must be a value of the template list or a plain value, otherwise it is code (Scripts level).
+            Parameters of a view (or the view parameters of an output): a value must be a value of the template list, a value of the expected type or a plain value, otherwise it is code (Scripts level).
+            Any text is accepted only for a parameter declared with <see cref="P:Seal.Model.Parameter.IsText"/> and never rendered without encoding by the view template. An unknown parameter is not a text.
             </summary>
         </member>
         <member name="M:Seal.Helpers.ReportCodeGuard.VisitRendererParameters(System.Xml.Linq.XElement,System.String,System.Collections.Generic.List{Seal.Helpers.ReportCodeGuard.CodeItem})">
@@ -11053,6 +11054,12 @@
         <member name="P:Seal.Model.Parameter.CodeLevel">
             <summary>
             Set by a template: code level required to write a value of the parameter (e.g. Scripts for a value rendered as JavaScript). The parameters rendered with @Raw() by a view template are detected without declaration (see ReportViewTemplate.RawParameterNames).
+            </summary>
+        </member>
+        <member name="P:Seal.Model.Parameter.IsText">
+            <summary>
+            Set by a template: the value is a free text (title, name of a column...) always encoded by the template, a web user or an AI Agent can write any text.
+            Without this declaration, only a value of the list, a value of the expected type (color, CSS...) or a plain value is accepted below the Scripts level (see <see cref="T:Seal.Helpers.ReportCodeGuard"/>).
             </summary>
         </member>
         <member name="P:Seal.Model.Parameter.Value">
