@@ -131,7 +131,7 @@
 
                 if (chartType === 'pie') {
                     if (legend) legend.data = xLabels;
-                    option.tooltip = { trigger: 'item', formatter: function (p) { return p.name + '<br/>' + fmtY(p.value) + ' (' + p.percent + '%)'; } };
+                    option.tooltip = { trigger: 'item', formatter: function (p) { return echarts.format.encodeHTML(p.name) + '<br/>' + fmtY(p.value) + ' (' + p.percent + '%)'; } };
                     var radius = pieRadius.indexOf(',') >= 0 ? pieRadius.split(',') : pieRadius;
                     option.series = [{
                         type: 'pie',
@@ -148,8 +148,8 @@
                         trigger: 'item',
                         formatter: function (p) {
                             var vals = p.value || [];
-                            var rows = xLabels.map(function (l, i) { return l + ': ' + fmtY(vals[i]); }).join('<br/>');
-                            return (p.name ? p.name + '<br/>' : '') + rows;
+                            var rows = xLabels.map(function (l, i) { return echarts.format.encodeHTML(l) + ': ' + fmtY(vals[i]); }).join('<br/>');
+                            return (p.name ? echarts.format.encodeHTML(p.name) + '<br/>' : '') + rows;
                         }
                     };
                     //All the axes show the same measure: one common maximum (rounded up), otherwise each axis is scaled on its own largest value and every series touches the edge.

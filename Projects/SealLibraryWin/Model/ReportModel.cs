@@ -3970,7 +3970,7 @@ model.ResultTable = query2.CopyToDataTable2();
         const string InternalLink = "<span class='external-navigation fa-solid fa-right-to-bracket'></span>";
         const string ExternalLink = "<span class='external-navigation fa-solid fa-up-right-from-square'></span>";
         /// <summary>
-        /// HTML Navigation for the report result
+        /// HTML Navigation for the report result: the attribute 'navigation' of a cell, or the HTML of the menu itself if serverSide is true
         /// </summary>
         public string GetNavigation(ReportView view, ResultCell cell, bool serverSide = false)
         {
@@ -4000,7 +4000,7 @@ model.ResultTable = query2.CopyToDataTable2();
                     }
                     navigation += string.Format("<li nav='{0}' nw='{3}'><a class='dropdown-item' href='#'>{1}{2}</a></li>", link.FullHref, link.Text, secondLink, newWindow);
                 }
-                navigation = string.IsNullOrEmpty(navigation) ? "" : (serverSide ? navigation : string.Format(" navigation=\"{0}\"", navigation));
+                navigation = string.IsNullOrEmpty(navigation) ? "" : (serverSide ? navigation : string.Format(" navigation=\"{0}\"", System.Web.HttpUtility.HtmlAttributeEncode(navigation)));
             }
             return navigation;
         }

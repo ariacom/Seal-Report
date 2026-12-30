@@ -93,9 +93,22 @@ namespace Seal.Model
         public string GetFullPath(string path)
         {
             path = FileHelper.ConvertOSFilePath(path);
-            if (path.StartsWith(SWIFolder.GetPersonalRoot())) return Security.Repository.GetPersonalFolder(this) + path.Substring(1);
-            else if (path.StartsWith(SWIFolder.GetRepositoryRoot())) return Security.Repository.RepositoryPath + path.Substring(1);
-            else return Security.Repository.ReportsFolder + path;
+            if (path.StartsWith(SWIFolder.GetPersonalRoot())) return addRelativePath(Security.Repository.GetPersonalFolder(this), path.Substring(1));
+            else if (path.StartsWith(SWIFolder.GetRepositoryRoot())) return addRelativePath(Security.Repository.RepositoryPath, path.Substring(1));
+            else return addRelativePath(Security.Repository.ReportsFolder, path);
+        }
+
+        //A separator is always set after the root folder: the result cannot be another folder starting with the same name
+        static string addRelativePath(string root, string path)
+        {
+            return root + (path == "" || path[0] == Path.DirectorySeparatorChar ? "" : Path.DirectorySeparatorChar.ToString()) + path;
+        }
+
+        //True if the physical path is the folder or is located in the folder
+        static bool isInFolder(string path, string folder)
+        {
+            folder = folder.TrimEnd(Path.DirectorySeparatorChar);
+            return path.Equals(folder, StringComparison.OrdinalIgnoreCase) || path.StartsWith(folder + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
         }
 
         /// <summary>
@@ -1312,22 +1325,22 @@ namespace Seal.Model
         {
             var repo = Repository.Instance;
             string swiPath;
-            if (physDir.StartsWith(repo.ReportsFolder, StringComparison.OrdinalIgnoreCase))
+            if (isInFolder(physDir, repo.ReportsFolder))
             {
                 swiPath = string.Equals(physDir, repo.ReportsFolder, StringComparison.OrdinalIgnoreCase)
                     ? Path.DirectorySeparatorChar.ToString()
                     : physDir.Substring(repo.ReportsFolder.Length);
             }
-            else if (physDir.StartsWith(repo.PersonalFolder, StringComparison.OrdinalIgnoreCase))
+            else if (isInFolder(physDir, repo.PersonalFolder))
             {
                 if (PersonalFolderRight == PersonalFolderRight.None) return false;
                 var pud = repo.GetPersonalFolder(this);
-                if (!physDir.StartsWith(pud, StringComparison.OrdinalIgnoreCase)) return false;
+                if (!isInFolder(physDir, pud)) return false;
                 swiPath = string.Equals(physDir, pud, StringComparison.OrdinalIgnoreCase)
                     ? SWIFolder.GetPersonalRoot()
                     : SWIFolder.GetPersonalRoot() + physDir.Substring(pud.Length);
             }
-            else if (physDir.StartsWith(repo.RepositoryPath, StringComparison.OrdinalIgnoreCase))
+            else if (isInFolder(physDir, repo.RepositoryPath))
             {
                 //Repository folder (Danger Zone) - rooted at the repository, outside the Reports/Personal trees
                 swiPath = string.Equals(physDir, repo.RepositoryPath, StringComparison.OrdinalIgnoreCase)

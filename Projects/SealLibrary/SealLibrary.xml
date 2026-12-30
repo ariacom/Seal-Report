@@ -4947,6 +4947,11 @@
             Parameters of a view (or the view parameters of an output) rendered without encoding by the view template: a value must be a value of the template list or a plain value, otherwise it is code (Scripts level).
             </summary>
         </member>
+        <member name="M:Seal.Helpers.ReportCodeGuard.VisitRendererParameters(System.Xml.Linq.XElement,System.String,System.Collections.Generic.List{Seal.Helpers.ReportCodeGuard.CodeItem})">
+            <summary>
+            Parameters of a renderer (Excel, PDF, etc.): the logo must be a file of the images folder of the views, the header and the footer of the PDF cannot contain active HTML. Anything else requires the Scripts level.
+            </summary>
+        </member>
         <member name="M:Seal.Helpers.ReportCodeGuard.VisitOutput(System.Xml.Linq.XElement,System.String,System.Collections.Generic.List{Seal.Helpers.ReportCodeGuard.CodeItem},Seal.Model.SecurityUser)">
             <summary>
             Output of a report: the result must be generated in a folder the writer can edit, with his own identity (user name and groups). Anything else requires the Scripts level.
@@ -14270,7 +14275,7 @@
         </member>
         <member name="M:Seal.Model.ReportModel.GetNavigation(Seal.Model.ReportView,Seal.Model.ResultCell,System.Boolean)">
             <summary>
-            HTML Navigation for the report result
+            HTML Navigation for the report result: the attribute 'navigation' of a cell, or the HTML of the menu itself if serverSide is true
             </summary>
         </member>
         <member name="M:Seal.Model.ReportModel.GetResultTableValue(System.Int32,System.String)">
@@ -21633,7 +21638,7 @@
         <member name="M:Seal.Model.SWIFolder.IsCanonicalPath(System.String)">
             <summary>
             True if the relative path (separators of the OS) is canonical: no '.' or '..' segment, no empty segment inside the path,
-            no segment ending with a dot or a space, no ':' after the prefix.
+            no segment ending with a dot or a space, no ':' after the prefix, and a separator before the first folder name (':\folder', never ':folder').
             The security folders are compared with the path as written: '/./System' or '//System' reached the folder System with the rights of the root folder.
             </summary>
         </member>

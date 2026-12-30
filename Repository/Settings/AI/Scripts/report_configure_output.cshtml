@@ -257,6 +257,8 @@
                 var physPath = string.IsNullOrEmpty(sub) ? personalRoot : Path.Combine(personalRoot, sub);
                 if (!IsUnder(physPath, personalRoot))
                     { tool.ExecResult = $"Error: the folder path '{folderPath}' is outside your personal folder."; return; }
+                // Same checks as the web interface: folder name as written on the disk, no system folder (GetFolder throws an exception)
+                securityContext.GetFolder(SWIFolder.GetPersonalRoot() + (string.IsNullOrEmpty(sub) ? "" : Path.DirectorySeparatorChar + NormalizeSeparators(sub).TrimEnd(Path.DirectorySeparatorChar)));
                 resolvedFolderPath = physPath.Replace(repo.PersonalFolder, Repository.SealPersonalRepositoryKeyword);
             }
             else if (folderPath.StartsWith("Reports", StringComparison.OrdinalIgnoreCase))
@@ -264,9 +266,9 @@
                 var sub = folderPath.Substring("Reports".Length);
                 if (!IsUnder(repo.ReportsFolder + NormalizeSeparators(sub), repo.ReportsFolder))
                     { tool.ExecResult = $"Error: the folder path '{folderPath}' is outside the reports folder."; return; }
-                var swiSub = sub.Length > 0 ? sub : Path.DirectorySeparatorChar.ToString();
-                var secFolder = securityContext.FindSecurityFolder(swiSub);
-                if (secFolder != null && secFolder.FolderRight != FolderRight.Edit)
+                // A folder without security definition has no right (GetFolder throws an exception if the folder name is not the name on the disk)
+                var swiSub = Path.DirectorySeparatorChar + NormalizeSeparators(sub).Trim(Path.DirectorySeparatorChar);
+                if (securityContext.GetFolder(swiSub).right != (int)FolderRight.Edit)
                     { tool.ExecResult = $"Error: no write access to reports folder '{folderPath}'."; return; }
                 resolvedFolderPath = Repository.SealReportsRepositoryKeyword + sub;
             }

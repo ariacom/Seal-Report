@@ -525,6 +525,7 @@ namespace Seal.Helpers
                     items.Add(new CodeItem() { Key = type.Name + "|\n" + sb.ToString(), Level = classAttribute.Level, Message = $"the {label} requires the {classAttribute.Level} level" });
                 }
                 if (typeof(ReportView).IsAssignableFrom(type)) VisitViewParameters(element, label, items, (string)element.Element("TemplateName"), "Parameters", user);
+                else if (typeof(Seal.Renderer.RootRenderer).IsAssignableFrom(type)) VisitRendererParameters(element, label, items);
                 else if (typeof(ReportOutput).IsAssignableFrom(type))
                 {
                     VisitViewParameters(element, label, items, null, "ViewParameters", user);
@@ -600,6 +601,29 @@ namespace Seal.Helpers
                     Level = ReportCodeLevel.Scripts,
                     Message = $"the value of the parameter '{name}' of {label} is rendered as code (JavaScript, CSS or HTML) and requires the Scripts level: {CheckRawParameter(name, value, user, out _)}"
                 });
+            }
+        }
+
+        /// <summary>
+        /// Parameters of a renderer (Excel, PDF, etc.): the logo must be a file of the images folder of the views, the header and the footer of the PDF cannot contain active HTML. Anything else requires the Scripts level.
+        /// </summary>
+        static void VisitRendererParameters(XElement element, string label, List<CodeItem> items)
+        {
+            foreach (var parameter in element.Elements("Parameters").Elements())
+            {
+                var name = ((string)parameter.Element("Name") ?? "").Trim();
+                var value = Normalize((string)parameter.Element("Value"));
+                if (value == "") continue;
+                string reason = null;
+                if (name == "header_logo_file")
+                {
+                    if (value.IndexOf(':') >= 0 || value.StartsWith('/') || value.StartsWith('\\') || value.Split('/', '\\').Any(i => i.Trim() == ".."))
+                        reason = "expected the name of a file of the repository folder 'Views\\img'";
+                }
+                else if ((name == "header_template" || name == "footer_template") && HasActiveHtml(value))
+                    reason = "the HTML contains active content (script, frame, embedded object, event handler or script URL)";
+                if (reason == null) continue;
+                items.Add(new CodeItem() { Key = "RendererParameter|" + name + "\n" + value, Level = ReportCodeLevel.Scripts, Message = $"the value of the parameter '{name}' of {label} requires the Scripts level: {reason}" });
             }
         }
 

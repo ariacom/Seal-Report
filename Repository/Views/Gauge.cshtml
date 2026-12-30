@@ -1,5 +1,6 @@
 @using Seal.Model
 @using Seal.Helpers
+@using System.Globalization
 @{
     Report report = Model;
     ReportView view = report.CurrentView;
@@ -13,29 +14,39 @@
     page.SetIdentifier(ResultPageIdentifierType.GaugeCanvas, gaugeId);
 
     ResultTable table = page.DataTable;
+    //The values are written in the script: only numbers are accepted, in the JavaScript format
+    Func<object, string> toNumber = (val) =>
+    {
+        if (val == null || val == DBNull.Value) { return null; }
+        double number;
+        var text = val as string;
+        if (text == null) { try { number = Convert.ToDouble(val, CultureInfo.InvariantCulture); } catch { return null; } }
+        else if (!double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out number) && !double.TryParse(text, NumberStyles.Float, view.CultureInfo, out number)) { return null; }
+        return double.IsFinite(number) ? number.ToString("R", CultureInfo.InvariantCulture) : null;
+    };
     string value = null, min = null, max = null, animation = null;
     if (table.ColumnCount > 0 && table.RowCount > 1)
     {
-        value = table[table.BodyStartRow, 0].Value.ToString();
+        value = toNumber(table[table.BodyStartRow, 0].Value);
         if (table.ColumnCount > 1) {
-            min = table[table.BodyStartRow, 1].Value.ToString();
+            min = toNumber(table[table.BodyStartRow, 1].Value);
         }
         if (table.ColumnCount > 2) {
-            max = table[table.BodyStartRow, 2].Value.ToString();
+            max = toNumber(table[table.BodyStartRow, 2].Value);
         }
         if (table.ColumnCount > 3) {
-            animation = table[table.BodyStartRow, 3].Value.ToString();
+            animation = toNumber(table[table.BodyStartRow, 3].Value);
         }
     }
 
     if (value == null)
     {
-        throw new Exception("No value in the result table of the model.");
+        throw new Exception("No numeric value in the result table of the model.");
     }
 
-    min = min ?? view.GetValue("gauge_min");
-    max = max ?? view.GetValue("gauge_max");
-    animation = animation ?? view.GetValue("gauge_animation");
+    min = min ?? toNumber(view.GetValue("gauge_min"));
+    max = max ?? toNumber(view.GetValue("gauge_max"));
+    animation = animation ?? toNumber(view.GetValue("gauge_animation"));
 
     //If no maximum is defined, the value is used as the maximum
     if (string.IsNullOrEmpty(min)) { min = "0"; }

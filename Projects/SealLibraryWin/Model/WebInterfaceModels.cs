@@ -262,13 +262,15 @@ namespace Seal.Model
 
         /// <summary>
         /// True if the relative path (separators of the OS) is canonical: no '.' or '..' segment, no empty segment inside the path,
-        /// no segment ending with a dot or a space, no ':' after the prefix.
+        /// no segment ending with a dot or a space, no ':' after the prefix, and a separator before the first folder name (':\folder', never ':folder').
         /// The security folders are compared with the path as written: '/./System' or '//System' reached the folder System with the rights of the root folder.
         /// </summary>
         public static bool IsCanonicalPath(string path)
         {
             if (path == null) return false;
             var finalPath = (path.StartsWith(PersonalPrefix) || path.StartsWith(RepositoryPrefix)) ? path.Substring(1) : path;
+            //':2' would be read as the folder 'eric2' for the user 'eric'
+            if (finalPath != "" && finalPath[0] != Path.DirectorySeparatorChar) return false;
             var segments = finalPath.Split(Path.DirectorySeparatorChar);
             for (int i = 0; i < segments.Length; i++)
             {
