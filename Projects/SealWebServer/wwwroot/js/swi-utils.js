@@ -191,7 +191,7 @@ var SWIUtil;
     }
     SWIUtil.InitVersion = InitVersion;
     function addReportMenu(main, parent, value) {
-        let aref = $("<a href='#'>").addClass('menu-report').attr('path', value.path).attr('viewGUID', value.viewGUID).attr('outputGUID', value.outputGUID).html(value.name);
+        let aref = $("<a href='#'>").addClass('menu-report').attr('path', value.path).attr('viewGUID', value.viewGUID).attr('outputGUID', value.outputGUID).text(value.name);
         if (main && main._reportIcon !== null)
             aref.append($("<span class='external-navigation " + main._reportIcon + "'></span>"));
         aref.addClass(value.classes);
@@ -202,7 +202,7 @@ var SWIUtil;
     // report link plus hover-revealed action buttons (favorite toggle, remove from recents).
     function addFavRecentMenu(main, parent, value, isFavorite) {
         const li = $("<li class='menu-reports menu-fav-item'>");
-        const aref = $("<a href='#'>").addClass('menu-report menu-fav-link').attr('path', value.path).attr('viewGUID', value.viewGUID).attr('outputGUID', value.outputGUID).html(value.name);
+        const aref = $("<a href='#'>").addClass('menu-report menu-fav-link').attr('path', value.path).attr('viewGUID', value.viewGUID).attr('outputGUID', value.outputGUID).text(value.name);
         if (main && main._reportIcon !== null)
             aref.append($("<span class='external-navigation " + main._reportIcon + "'></span>"));
         aref.addClass(value.classes);
@@ -242,7 +242,7 @@ var SWIUtil;
             }
             else {
                 const li = $("<li class='menu-reports dropdown dropdown-submenu'>");
-                const label = $("<a href='#' class='dropdown-toggle' data-bs-toggle='dropdown'>").html(value.name);
+                const label = $("<a href='#' class='dropdown-toggle' data-bs-toggle='dropdown'>").text(value.name);
                 li.append(label);
                 parent.append(li);
                 li.addClass(value.classes);
@@ -636,7 +636,7 @@ var SWIUtil;
                 $("#default-connections-title").parent().show();
                 profile.sources.forEach(function (source) {
                     const $connectionDiv = $("<div class='row'>");
-                    $connectionDiv.append($("<div class='col-sm-4' style='margin-top:8px'>").append($("<span>").html(source.name)));
+                    $connectionDiv.append($("<div class='col-sm-4' style='margin-top:8px'>").append($("<span>").text(source.name)));
                     const $connectionSelect = $("<select id='" + source.GUID + "' data-container='body' data-width='100%'></select>");
                     source.connections.forEach(function (connection) {
                         $connectionSelect.append(SWIUtil.GetOption(connection.GUID, connection.name, source.connectionGUID));

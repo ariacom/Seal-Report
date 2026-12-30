@@ -74,7 +74,7 @@ namespace SealWebServer
                 }
                 var baseUrl = GetMcpPublicBaseUrl(httpContext.Request);
                 return writeJson(httpContext, McpOAuth.GetProtectedResourceMetadata(baseUrl, agent, configuration.Name, Repository.Instance.Configuration.WebProductName));
-            }).RequireCors("cors");
+            }).RequireCors(McpCorsPolicy);
 
             //Metadata of the authorization server (RFC 8414), also served as OpenID Connect discovery for the issuers having a path (e.g. a virtual directory of IIS)
             RequestDelegate serverMetadata(bool openIdConfiguration) => httpContext =>
@@ -86,8 +86,8 @@ namespace SealWebServer
                 }
                 return writeJson(httpContext, McpOAuth.GetAuthorizationServerMetadata(GetMcpPublicBaseUrl(httpContext.Request), openIdConfiguration));
             };
-            endpoints.MapGet("/.well-known/oauth-authorization-server", serverMetadata(false)).RequireCors("cors");
-            endpoints.MapGet("/.well-known/openid-configuration", serverMetadata(true)).RequireCors("cors");
+            endpoints.MapGet("/.well-known/oauth-authorization-server", serverMetadata(false)).RequireCors(McpCorsPolicy);
+            endpoints.MapGet("/.well-known/openid-configuration", serverMetadata(true)).RequireCors(McpCorsPolicy);
 
             //Key set of the OpenID Connect discovery: empty, no ID token is issued
             endpoints.MapGet(McpOAuth.OAuthPath + "/jwks", httpContext =>
@@ -98,7 +98,7 @@ namespace SealWebServer
                     return Task.CompletedTask;
                 }
                 return writeJson(httpContext, new { keys = Array.Empty<object>() });
-            }).RequireCors("cors");
+            }).RequireCors(McpCorsPolicy);
 
             //Token endpoint: authorization code and refresh token
             endpoints.MapPost(McpOAuth.OAuthPath + "/token", async httpContext =>
@@ -125,7 +125,7 @@ namespace SealWebServer
                     Helper.WriteLogException("McpOAuth token", ex);
                     await writeOAuthError(httpContext, new McpOAuthException("server_error", "unexpected error"));
                 }
-            }).RequireCors("cors");
+            }).RequireCors(McpCorsPolicy);
 
             //Dynamic client registration (RFC 7591)
             endpoints.MapPost(McpOAuth.OAuthPath + "/register", async httpContext =>
@@ -157,7 +157,7 @@ namespace SealWebServer
                     Helper.WriteLogException("McpOAuth register", ex);
                     await writeOAuthError(httpContext, new McpOAuthException("server_error", "unexpected error"));
                 }
-            }).RequireCors("cors");
+            }).RequireCors(McpCorsPolicy);
 
             //Token revocation (RFC 7009): always 200
             endpoints.MapPost(McpOAuth.OAuthPath + "/revoke", async httpContext =>
@@ -183,7 +183,7 @@ namespace SealWebServer
                     Helper.WriteLogException("McpOAuth revoke", ex);
                     httpContext.Response.StatusCode = StatusCodes.Status200OK;
                 }
-            }).RequireCors("cors");
+            }).RequireCors(McpCorsPolicy);
 
             //Authorization endpoint: login and consent of the user (Home controller)
             endpoints.MapControllerRoute(

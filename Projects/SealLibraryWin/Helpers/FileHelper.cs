@@ -140,6 +140,22 @@ namespace Seal.Helpers
         }
 
         /// <summary>
+        /// Returns true if a folder of the relative path is written with its Windows short name (e.g. 'CONFID~1' for 'Confidential')
+        /// </summary>
+        public static bool HasShortFolderName(string rootPath, string relativePath)
+        {
+            if (Path.DirectorySeparatorChar != '\\' || string.IsNullOrEmpty(relativePath) || !relativePath.Contains('~')) return false;
+            var current = rootPath;
+            foreach (var name in relativePath.Split(new[] { '\\', '/' }, StringSplitOptions.RemoveEmptyEntries))
+            {
+                //A name containing '~' is valid if a folder has really this name. The names are compared here: a search pattern also matches the short names
+                if (name.Contains('~') && Directory.Exists(Path.Combine(current, name)) && !Directory.EnumerateDirectories(current).Any(i => string.Equals(Path.GetFileName(i), name, StringComparison.OrdinalIgnoreCase))) return true;
+                current = Path.Combine(current, name);
+            }
+            return false;
+        }
+
+        /// <summary>
         /// Returns true if the file name contains invalid characters
         /// </summary>
         public static bool HasInvalidFileNameChars(string fileName)
@@ -522,7 +538,7 @@ namespace Seal.Helpers
         /// </summary>
         public static bool IsReportFile(string path)
         {
-            return path.EndsWith("." + Repository.SealReportFileExtension);
+            return path.EndsWith("." + Repository.SealReportFileExtension, StringComparison.OrdinalIgnoreCase);
         }
 
         /// <summary>
@@ -530,7 +546,7 @@ namespace Seal.Helpers
         /// </summary>
         public static bool IsShortcutFile(string path)
         {
-            return path.EndsWith("." + Repository.SealReportShortcutFileExtension);
+            return path.EndsWith("." + Repository.SealReportShortcutFileExtension, StringComparison.OrdinalIgnoreCase);
         }
 
         /// <summary>

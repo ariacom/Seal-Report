@@ -46,7 +46,7 @@
             var candidate = relative.StartsWith(kv.Key + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)
                 ? Path.Combine(kv.Value, relative.Substring(kv.Key.Length + 1))
                 : Path.Combine(kv.Value, relative);
-            if (File.Exists(candidate)) return candidate;
+            if (File.Exists(candidate) && FileHelper.IsReportFile(candidate)) return candidate;
         }
         return null;
     }

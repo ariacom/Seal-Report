@@ -111,12 +111,12 @@ namespace SealWebServer.Controllers
             }
         }
 
-        string getExceptionMessage(Exception ex)
+        string getExceptionMessage(Exception ex, bool encodeMessage = false)
         {
             var message = "";
             //User-facing exceptions carry a controlled message (e.g. invalid login), show it even without ShowErrorDetail
-            if (ex is LoginException || ex is ValidationException || ex is SessionLostException) message += ex.Message;
-            else if (WebUser != null && WebUser.ShowErrorDetail) message += string.Format("{0}<br>{1}<br>{2}", Repository != null ? ex.Message.Replace(Repository.RepositoryPath, "") : ex.Message, RequestUrl, ex.StackTrace);
+            if (ex is LoginException || ex is ValidationException || ex is SessionLostException) message += encodeMessage ? HttpUtility.HtmlEncode(ex.Message) : ex.Message;
+            else if (WebUser != null && WebUser.ShowErrorDetail) message += string.Format("{0}<br>{1}<br>{2}", HttpUtility.HtmlEncode(Repository != null ? ex.Message.Replace(Repository.RepositoryPath, "") : ex.Message), HttpUtility.HtmlEncode(RequestUrl), HttpUtility.HtmlEncode(ex.StackTrace));
             else message += "Please consult log files on the server machine to have more information (Logs Repository folder and Windows Event Logs on Windows machine)...";
             return message;
         }
@@ -127,7 +127,7 @@ namespace SealWebServer.Controllers
             Audit.LogAudit(AuditType.EventError, WebUser, null, detail, ex.Message);
             WebHelper.WriteWebException(ex, detail);
             var message = "<p style='font-family:Helvetica,Arial,sans-serif;padding-top:60px'><b>Sorry, we got an unexpected exception.</b><br>";
-            message += getExceptionMessage(ex) + "</p>";
+            message += getExceptionMessage(ex, true) + "</p>";
             var content = Content(message);
             content.ContentType = "text/html";
             return content;

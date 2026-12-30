@@ -119,6 +119,19 @@ namespace Test
         }
 
         [TestMethod]
+        public void AliasOfASqlModelIsSql()
+        {
+            string xml(string alias) => GetXml("<Format>N0</Format>").Replace("<Restriction>", "<Table><GUID>t1</GUID></Table><Alias>" + alias + "</Alias><Restriction>");
+            Assert.IsEmpty(ReportCodeGuard.Check(xml("Master"), null, ReportCodeLevel.Metadata));
+            var messages = ReportCodeGuard.Check(xml("Master, Orders o"), null, ReportCodeLevel.Metadata);
+            Assert.HasCount(1, messages);
+            StringAssert.Contains(messages[0], "Alias");
+            Assert.IsEmpty(ReportCodeGuard.Check(xml("Master, Orders o"), null, ReportCodeLevel.Sql));
+            //Already in the report
+            Assert.IsEmpty(ReportCodeGuard.Check(xml("Master, Orders o"), xml("Master, Orders o"), ReportCodeLevel.Metadata));
+        }
+
+        [TestMethod]
         public void NewScriptIsRefused()
         {
             var xml = GetXml("<CellScript>@{ ResultCell cell = Model; }</CellScript>");

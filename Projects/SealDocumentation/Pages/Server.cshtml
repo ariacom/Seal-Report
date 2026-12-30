@@ -166,6 +166,18 @@ sudo install -m 600 -o seal -g seal seal-secrets.key seal-secrets.crt /etc/seal/
                                 Several instances published as sub-applications of the same web site (<eg>e.g. <i>/LEG</i> and <i>/REP</i></eg>) can thus be used simultaneously in the same browser.<br />
                                 Set the <code>SessionCookiePath</code> property in the <i>appsettings.json</i> file only if the path seen by the browser differs from the application path (<eg>e.g. url rewriting</eg>). Note that cookie paths are case sensitive for the browser.
                             </div>
+                            <div class="bs-callout bs-callout-info">
+                                <h4>Calls from another web site</h4>
+                                By default, only the pages of the <b>Web Report Server</b> itself can call the <a href="https://sealreport.org/demo/WebInterfaceAPI.html" target="_blank">Seal Web Interface API</a> from a browser.<br />
+                                To call it in JavaScript from the pages of another web site, declare its address in the <code>AllowedOrigins</code> property of the <i>appsettings.json</i> file, then restart the web server:
+                                <pre><code class="language-json">
+"SealConfiguration": {
+  "AllowedOrigins": [ "https://intranet.mycompany.com" ]
+}
+                                </code></pre>
+                                Give the exact address: scheme, name and port (if not the default one), without path. The character <i>*</i> is not accepted.<br />
+                                The actions changing data (<eg>e.g. files, folders, profile, schedules, upload</eg>) are called by <b>POST</b> only. The direct links to a report, the calls from a server or a script, and the MCP clients need no declaration.
+                            </div>
                             <div class="bs-callout bs-callout-warning">
                                 <h4>ASP Session Storage (<a href="https://github.com/ariacom/Seal-Report/pull/46" target="_blank">Pull Request 46</a>)</h4>
                                 <h5>Session management options</h5>

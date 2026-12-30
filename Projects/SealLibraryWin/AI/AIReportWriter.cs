@@ -153,7 +153,7 @@ namespace Seal.AI
             foreach (var kv in getRoots())
             {
                 var candidate = path.StartsWith(kv.Key + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase) ? Path.Combine(kv.Value, path.Substring(kv.Key.Length + 1)) : Path.Combine(kv.Value, path);
-                if (!candidate.EndsWith("." + Repository.SealReportFileExtension, StringComparison.OrdinalIgnoreCase) && !File.Exists(candidate)) candidate += "." + Repository.SealReportFileExtension;
+                if (!candidate.EndsWith("." + Repository.SealReportFileExtension, StringComparison.OrdinalIgnoreCase)) candidate += "." + Repository.SealReportFileExtension;
                 if (File.Exists(candidate)) { fullPath = candidate; return null; }
             }
             return $"Error: report '{path}' not found. Use report_list to get the path of a report.";

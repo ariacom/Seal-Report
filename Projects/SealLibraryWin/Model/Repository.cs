@@ -1636,7 +1636,8 @@ namespace Seal.Model
         /// </summary>
         public static bool IsPersonalSystemFolder(string name)
         {
-            return name == AgentFolders.FolderName || name == WebSchedulesFolderName;
+            //Windows file names ignore the case: '_schedules' is the folder '_Schedules'
+            return string.Equals(name, AgentFolders.FolderName, StringComparison.OrdinalIgnoreCase) || string.Equals(name, WebSchedulesFolderName, StringComparison.OrdinalIgnoreCase);
         }
 
         /// <summary>
@@ -1648,6 +1649,8 @@ namespace Seal.Model
             if (Configuration.HostForPersonalFolder && !string.IsNullOrEmpty(user.WebHostName)) name = user.WebHostName + "_" + name;
             name = FileHelper.CleanFilePath(name, "_");
             if (string.IsNullOrEmpty(name)) name = "_";
+            //A name made of dots and spaces ('.', '..') is not a folder name: it would be the root of the personal folders or the repository
+            else if (name.Trim('.', ' ') == "") name = "_" + new string('_', name.Length);
             string result = Path.Combine(PersonalFolder, name);
             if (!Directory.Exists(result)) Directory.CreateDirectory(result);
             return result;

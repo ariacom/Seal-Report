@@ -247,7 +247,7 @@ namespace SealWebServer
 
         static void MapMcp(IEndpointRouteBuilder endpoints)
         {
-            endpoints.MapMcp(McpPath + "/{agent}");
+            endpoints.MapMcp(McpPath + "/{agent}").RequireCors(McpCorsPolicy);
         }
     }
 }

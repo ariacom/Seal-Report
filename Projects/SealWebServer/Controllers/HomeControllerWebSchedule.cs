@@ -119,6 +119,7 @@ namespace SealWebServer.Controllers
         /// <summary>
         /// Creates or updates a web schedule of the logged user
         /// </summary>
+        [ChangesData]
         public ActionResult SWISaveWebSchedule(string path, string schedule, string sessionId)
         {
             writeDebug("SWISaveWebSchedule");
@@ -154,6 +155,7 @@ namespace SealWebServer.Controllers
         /// <summary>
         /// Removes the restriction values of a web schedule of the logged user: the default values of the report are used
         /// </summary>
+        [ChangesData]
         public ActionResult SWIResetWebScheduleRestrictions(string guid, string sessionId)
         {
             writeDebug("SWIResetWebScheduleRestrictions");
@@ -178,6 +180,7 @@ namespace SealWebServer.Controllers
         /// <summary>
         /// Deletes a web schedule of the logged user
         /// </summary>
+        [ChangesData]
         public ActionResult SWIDeleteWebSchedule(string guid, string sessionId)
         {
             writeDebug("SWIDeleteWebSchedule");
@@ -751,6 +754,7 @@ namespace SealWebServer.Controllers
         /// <summary>
         /// Saves the name, state and recurrence of a schedule defined in a report file, then the report file
         /// </summary>
+        [ChangesData]
         public ActionResult SWISaveReportSchedule(string path, string schedule, string sessionId)
         {
             writeDebug("SWISaveReportSchedule");
@@ -791,6 +795,7 @@ namespace SealWebServer.Controllers
         /// <summary>
         /// Deletes a schedule defined in a report file, then saves the report file
         /// </summary>
+        [ChangesData]
         public ActionResult SWIDeleteReportSchedule(string path, string guid, string sessionId)
         {
             writeDebug("SWIDeleteReportSchedule");

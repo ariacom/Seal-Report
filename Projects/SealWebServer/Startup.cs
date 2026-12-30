@@ -18,6 +18,9 @@ namespace SealWebServer
 {
     public partial class Startup
     {
+        const string CorsPolicy = "cors";
+        const string McpCorsPolicy = "mcp";
+
         public Startup(IConfiguration configuration, IWebHostEnvironment environment)
         {
             Configuration = configuration;
@@ -94,13 +97,24 @@ namespace SealWebServer
                 {
                     options.SerializerSettings.ContractResolver = new DefaultContractResolver(); //Force PascalCase
                 });
+            //Web sites allowed to call the Web Interface from their pages: none by default
+            RequestOrigin.AllowedOrigins = RequestOrigin.Parse(Configuration.GetSection($"{Repository.SealConfigurationSectionKeyword}:AllowedOrigins").Get<string[]>(), out var invalidOrigins);
+            if (invalidOrigins.Length > 0) WebHelper.WriteLogEntryWeb(EventLogEntryType.Warning, $"Invalid 'AllowedOrigins' in appsettings.json, expected the address of a web site without path (e.g. https://intranet.mycompany.com): {string.Join(", ", invalidOrigins)}");
             services.AddCors(option =>
-                option.AddPolicy("cors", policy => policy
-                    .SetIsOriginAllowed(_ => true)
+            {
+                option.AddPolicy(CorsPolicy, policy => policy
+                    .WithOrigins(RequestOrigin.AllowedOrigins)
                     .AllowAnyHeader()
                     .AllowAnyMethod()
                     .AllowCredentials()
-                ));
+                );
+                //MCP and OAuth endpoints: any client, authenticated by the token of the request and never by the cookies of the browser
+                option.AddPolicy(McpCorsPolicy, policy => policy
+                    .AllowAnyOrigin()
+                    .AllowAnyHeader()
+                    .AllowAnyMethod()
+                );
+            });
             ConfigureMcpServices(services);
         }
 
@@ -125,7 +139,7 @@ namespace SealWebServer
             app.UseStaticFiles();
             app.UseSession();
             app.UseRouting();
-            app.UseCors("cors");
+            app.UseCors(CorsPolicy);
 
             app.UseAuthentication();
             app.UseAuthorization();

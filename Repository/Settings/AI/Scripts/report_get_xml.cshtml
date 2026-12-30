@@ -25,7 +25,7 @@
         var candidate = path.StartsWith(kv.Key + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)
             ? Path.Combine(kv.Value, path.Substring(kv.Key.Length + 1))
             : Path.Combine(kv.Value, path);
-        if (File.Exists(candidate)) { fullPath = candidate; break; }
+        if (File.Exists(candidate) && FileHelper.IsReportFile(candidate)) { fullPath = candidate; break; }
     }
 
     if (fullPath == null) { tool.ExecResult = $"Error: report '{path}' not found."; return; }

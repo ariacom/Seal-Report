@@ -120,6 +120,8 @@ namespace Seal.Model
 
             result = new SWIFolder();
             result.path = path;
+            //Same with the Windows short name of a folder ('CONFID~1')
+            if (FileHelper.HasShortFolderName(GetFullPath(path.Substring(0, path.Length - result.FinalPath.Length)), result.FinalPath)) throw new Exception("Error: invalid path");
             result.right = 0;
             result.sql = ReportCodeLevel >= ReportCodeLevel.Sql;
             result.SetFullPath(GetFullPath(path));
@@ -158,7 +160,7 @@ namespace Seal.Model
                 result.expand = false;
                 string prefix = Security.Repository.GetPersonalFolderName(this);
                 var folderLeafName = Path.GetFileName(result.FinalPath);
-                if (folderLeafName == Repository.RecycleBinFolderName)
+                if (string.Equals(folderLeafName, Repository.RecycleBinFolderName, Path.DirectorySeparatorChar == '\\' ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal))
                 {
                     result.type = "bin";
                     //The recycle bin is a system folder: forbid creating sub-folders in it, as well as renaming or deleting it (manage = 0 = not user-managed)
@@ -1277,7 +1279,8 @@ namespace Seal.Model
         /// </summary>
         public bool CanExecuteNavigationReport(string filePath)
         {
-            if (string.IsNullOrEmpty(filePath)) return false;
+            //Only a report file can be executed
+            if (string.IsNullOrEmpty(filePath) || !FileHelper.IsReportFile(filePath)) return false;
             var repo = Security.Repository;
             var sep = Path.DirectorySeparatorChar;
             var dir = Path.GetDirectoryName(Path.GetFullPath(filePath));

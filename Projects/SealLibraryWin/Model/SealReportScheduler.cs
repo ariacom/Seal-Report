@@ -119,9 +119,9 @@ namespace Seal.Model
             var reportPath = refSchedule.ReportPath;
             if (!File.Exists(reportPath)) reportPath = Repository.Instance.ReportsFolder + reportPath;
 
-            if (File.Exists(reportPath)) report = Report.LoadFromFile(reportPath, Repository.Instance);
+            if (File.Exists(reportPath) && FileHelper.IsReportFile(reportPath)) report = Report.LoadFromFile(reportPath, Repository.Instance);
 
-            if (!File.Exists(reportPath) || (report != null && report.GUID != refSchedule.ReportGUID))
+            if (report == null || report.GUID != refSchedule.ReportGUID)
             {
                 Helper.WriteLogEntryScheduler(EventLogEntryType.Warning, string.Format("The report of schedule '{0}' does not exists ('{1}').\r\nSearching for the report in the repository...", refSchedule.FilePath, refSchedule.ReportPath));
 

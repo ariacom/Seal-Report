@@ -69,6 +69,18 @@ namespace SealWebServer.Controllers
         }
 
         /// <summary>
+        /// True if the key has been issued by the server and is still alive
+        /// </summary>
+        internal static bool IsCurrentSession(string sessionId)
+        {
+            if (string.IsNullOrEmpty(sessionId)) return false;
+            lock (_sessions)
+            {
+                return _sessions.ContainsKey(sessionId);
+            }
+        }
+
+        /// <summary>
         /// Issues a new session key after a successful authentication and drops the previous one: a key known before the login cannot be used afterwards (session fixation).
         /// The values of the session (repository, user, navigation) are kept.
         /// </summary>

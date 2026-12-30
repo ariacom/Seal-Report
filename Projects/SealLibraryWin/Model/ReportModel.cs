@@ -394,6 +394,7 @@ namespace Seal.Model
 #if WINDOWS
         [Category("SQL Model Options"), DisplayName("Alias name"), Description("Alias name used for the table defining the select."), Id(1, 2)]
 #endif
+        [SealCode(ReportCodeLevel.Sql)]
         public string Alias
         {
             get { return Table != null ? Table.Alias : Name; }

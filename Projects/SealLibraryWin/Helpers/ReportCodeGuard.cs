@@ -656,7 +656,7 @@ namespace Seal.Helpers
             var propertyName = property?.Name ?? element.Name.LocalName;
             //An option not set, or a table alias which is a plain identifier
             if (inheritedLevel == ReportCodeLevel.Metadata && property?.PropertyType == typeof(bool) && (text == "false" || text == "0")) return;
-            if (inheritedLevel == ReportCodeLevel.Metadata && type == typeof(MetaTable) && propertyName == nameof(MetaTable.Alias) && _identifierRegex.IsMatch(text)) return;
+            if (inheritedLevel == ReportCodeLevel.Metadata && (type == typeof(MetaTable) || type == typeof(ReportModel)) && propertyName == nameof(MetaTable.Alias) && _identifierRegex.IsMatch(text)) return;
             var level = ReportCodeLevel.Metadata;
             string message = null;
 

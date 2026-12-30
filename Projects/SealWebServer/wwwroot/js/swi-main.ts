@@ -597,7 +597,7 @@ class SWIMain {
 
     private loginFailure(data: any, firstTry: boolean) {
         SWIUtil.HideModal($waitDialog);
-        if (!firstTry) $("#login-modal-error").text(data.error);
+        if (!firstTry) $("#login-modal-error").text(SWIUtil.HtmlDecode(data.error));
         //No enableControls() here: the user is not connected, it would reveal the folders and reports of the previous session behind the dialog
         _main.showLogin();
     }
@@ -651,7 +651,7 @@ class SWIMain {
             },
             function (data) {
                 SWIUtil.HideModal($waitDialog);
-                $("#security-modal-error").text(data.error);
+                $("#security-modal-error").text(SWIUtil.HtmlDecode(data.error));
                 _main.showSecurityCode(null);
             });
     }

@@ -8,6 +8,8 @@ using Seal.Model;
 using System;
 using System.IO;
 using System.Linq;
+using System.Net;
+using System.Net.Sockets;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -43,6 +45,12 @@ namespace Seal.Renderer
         /// Height in pixels of the browser viewport showing the HTML result
         /// </summary>
         public static int ViewportHeight = 1200;
+
+        /// <summary>
+        /// If true, the HTML result can request the services of the server itself (localhost) and the link-local addresses (e.g. metadata of a cloud server).
+        /// Refused by default: the services listening on these addresses often trust every local request.
+        /// </summary>
+        public static bool AllowLocalAddresses = false;
 
         /// <summary>
         /// The browser
@@ -124,10 +132,11 @@ namespace Seal.Renderer
                 {
                     try
                     {
-                        if (IsAllowedRequest(e.Request.Url, htmlFilePath)) await e.Request.ContinueAsync();
+                        var isAllowedFile = IsAllowedRequest(e.Request.Url, htmlFilePath);
+                        if (isAllowedFile && (AllowLocalAddresses || !await IsLocalAddress(e.Request.Url))) await e.Request.ContinueAsync();
                         else
                         {
-                            Helper.WriteLogEntry("Seal Headless Browser", System.Diagnostics.EventLogEntryType.Warning, "Access to a local file refused in the HTML result: " + e.Request.Url);
+                            Helper.WriteLogEntry("Seal Headless Browser", System.Diagnostics.EventLogEntryType.Warning, $"Access to a local {(isAllowedFile ? "address" : "file")} refused in the HTML result: {e.Request.Url}");
                             await e.Request.AbortAsync();
                         }
                     }
@@ -168,6 +177,38 @@ namespace Seal.Renderer
                 return false;
             }
         }
+
+        /// <summary>
+        /// True if the URL targets the server itself (loopback) or a link-local address. The other addresses of the network are allowed (e.g. logo or map tiles of the intranet).
+        /// </summary>
+        public static async Task<bool> IsLocalAddress(string url)
+        {
+            if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) || uri.IsFile || string.IsNullOrEmpty(uri.Host)) return false;
+            var host = uri.IdnHost.Trim('[', ']').TrimEnd('.');
+            if (host.Equals("localhost", StringComparison.OrdinalIgnoreCase) || host.EndsWith(".localhost", StringComparison.OrdinalIgnoreCase)) return true;
+            if (IPAddress.TryParse(host, out var address)) return isLocalAddress(address);
+            try
+            {
+                //Name declared with a local address
+                return (await Dns.GetHostAddressesAsync(host)).Any(isLocalAddress);
+            }
+            catch (Exception ex) when (ex is SocketException || ex is ArgumentException)
+            {
+                return false; //Unknown name: resolved by the proxy, or the request fails
+            }
+        }
+
+        static bool isLocalAddress(IPAddress address)
+        {
+            if (address.IsIPv4MappedToIPv6) address = address.MapToIPv4();
+            if (IPAddress.IsLoopback(address) || address.IsIPv6LinkLocal || address.Equals(IPAddress.IPv6Any)) return true;
+            var bytes = address.GetAddressBytes();
+            if (bytes.Length == 4) return bytes[0] == 0 || (bytes[0] == 169 && bytes[1] == 254);
+            return address.Equals(_metadataIPv6);
+        }
+
+        //Metadata service of the AWS servers
+        static readonly IPAddress _metadataIPv6 = IPAddress.Parse("fd00:ec2::254");
 
         /// <summary>
         /// Returns the picture (PNG) of an element of the page

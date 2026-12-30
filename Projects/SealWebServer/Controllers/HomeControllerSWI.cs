@@ -255,6 +255,7 @@ namespace SealWebServer.Controllers
         /// <summary>
         /// Check the security code for a 2 factors authentication
         /// </summary>
+        [ChangesData]
         public ActionResult SWICheckSecurityCode(string code, bool trust = false)
         {
             writeDebug("SWICheckSecurityCode");
@@ -317,6 +318,7 @@ namespace SealWebServer.Controllers
         /// <summary>
         /// Reset a user password
         /// </summary>
+        [ChangesData]
         public ActionResult SWIResetPassword(string id)
         {
             writeDebug("SWIResetPassword");
@@ -327,10 +329,8 @@ namespace SealWebServer.Controllers
                 if (string.IsNullOrEmpty(id)) throw new Exception("Invalid argument");
                 if (!WebUser.Security.ResetPasswordActive) throw new Exception("The Reset Password feature is not enabled. Please check your configuration.");
 
-                WebUser.WebUserName = id;
-                WebUser.Request = Request;
-
-                RazorHelper.CompileExecute(WebUser.Security.ResetPasswordScriptEffective, WebUser);
+                //The script runs with its own user: the user of the session is not changed by a request without authentication
+                WebUser.Security.ExecuteResetPassword(id, Request);
 
                 //Log and Audit
                 WebHelper.WriteLogEntryWeb(EventLogEntryType.Information, $"Reset password sent for '{id}'");
@@ -349,6 +349,7 @@ namespace SealWebServer.Controllers
         /// <summary>
         /// Re-init a user password from a reset password link
         /// </summary>
+        [ChangesData]
         public ActionResult SWIResetPassword2(string guid, string token, string password1, string password2)
         {
             writeDebug("SWIResetPassword2");
@@ -359,15 +360,12 @@ namespace SealWebServer.Controllers
                 if (!Repository.Security.ResetPasswordActive) throw new Exception("The Reset Password feature is not enabled. Please check your configuration.");
 
                 if (WebUser == null) CreateWebUser();
-                WebUser.WebUserName = guid; //Guid in web password
-                WebUser.WebPassword = password1; //Guid in web password
-                WebUser.Token = token;
-
-                RazorHelper.CompileExecute(WebUser.Security.ResetPasswordScript2Effective, WebUser);
+                //The script runs with its own user: the user of the session is not changed, the login is done afterwards with the new password
+                var userName = WebUser.Security.ExecuteResetPassword2(guid, token, password1, Request);
 
                 //Log and Audit
-                WebHelper.WriteLogEntryWeb(EventLogEntryType.Information, $"Password reset for '{WebUser.WebUserName}'");
-                Audit.LogAudit(AuditType.EventServer, null, null, $"Password reset for '{WebUser.WebUserName}'");
+                WebHelper.WriteLogEntryWeb(EventLogEntryType.Information, $"Password reset for '{userName}'");
+                Audit.LogAudit(AuditType.EventServer, null, null, $"Password reset for '{userName}'");
 
                 return Json("");
             }
@@ -379,6 +377,7 @@ namespace SealWebServer.Controllers
         /// <summary>
         /// Change a user password
         /// </summary>
+        [ChangesData]
         public ActionResult SWIChangePassword(string password, string password1, string password2, string sessionId)
         {
             writeDebug("SWIChangePassword");
@@ -498,6 +497,7 @@ namespace SealWebServer.Controllers
         /// <summary>
         /// Creates a MCP access token for the user: valid for the number of days given (0 for no expiration, only if the server has no maximum validity). The token is returned once.
         /// </summary>
+        [ChangesData]
         public ActionResult SWICreateMcpToken(string name, int days, string sessionId)
         {
             writeDebug("SWICreateMcpToken");
@@ -522,6 +522,7 @@ namespace SealWebServer.Controllers
         /// <summary>
         /// Revokes a MCP access token of the user
         /// </summary>
+        [ChangesData]
         public ActionResult SWIRevokeMcpToken(string id, string sessionId)
         {
             writeDebug("SWIRevokeMcpToken");
@@ -680,6 +681,7 @@ namespace SealWebServer.Controllers
         /// <summary>
         /// Delete a sub-folder in the repository. The folder must be empty.
         /// </summary>
+        [ChangesData]
         public ActionResult SWIDeleteFolder(string path, string sessionId)
         {
             writeDebug("SWIDeleteFolder");
@@ -701,6 +703,7 @@ namespace SealWebServer.Controllers
         /// <summary>
         /// Create a sub-folder in the repository.
         /// </summary>
+        [ChangesData]
         public ActionResult SWICreateFolder(string path, string sessionId)
         {
             writeDebug("SWICreateFolder");
@@ -728,6 +731,7 @@ namespace SealWebServer.Controllers
         /// <summary>
         /// Rename a sub-folder in the repository.
         /// </summary>
+        [ChangesData]
         public ActionResult SWIRenameFolder(string source, string destination, string sessionId)
         {
             writeDebug("SWIRenameFolder");
@@ -804,6 +808,7 @@ namespace SealWebServer.Controllers
         /// <summary>
         /// Delete files or reports from the repository.
         /// </summary>
+        [ChangesData]
         public ActionResult SWIDeleteFiles(string paths, string sessionId)
         {
             writeDebug("SWIDeleteFiles");
@@ -861,6 +866,7 @@ namespace SealWebServer.Controllers
         /// <summary>
         /// Empty the current user's recycle bin: permanently delete all items it contains.
         /// </summary>
+        [ChangesData]
         public ActionResult SWIEmptyRecycleBin(string sessionId)
         {
             writeDebug("SWIEmptyRecycleBin");
@@ -887,6 +893,7 @@ namespace SealWebServer.Controllers
         /// <summary>
         /// Move a file or a report in the repository.
         /// </summary>
+        [ChangesData]
         public ActionResult SWIMoveFile(string source, string destination, bool copy, string sessionId)
         {
             writeDebug("SWIMoveFile");
@@ -981,6 +988,7 @@ namespace SealWebServer.Controllers
         /// <summary>
         /// Create a shortcut (.srln) in a folder referencing a source report or file.
         /// </summary>
+        [ChangesData]
         public ActionResult SWICreateShortcut(string source, string destination, string sessionId)
         {
             writeDebug("SWICreateShortcut");
@@ -1048,7 +1056,7 @@ namespace SealWebServer.Controllers
                 if (!string.IsNullOrEmpty(outputGUID) && (FolderRight)file.right == FolderRight.Execute) throw new Exception("Error: no right to execute output on this report");
 
                 string filePath = getFullPath(path);
-                if (!System.IO.File.Exists(filePath)) throw new Exception("Error: report does not exist");
+                if (!file.isreport || !FileHelper.IsReportFile(filePath) || !System.IO.File.Exists(filePath)) throw new ValidationException(Translate("The report does not exist"));
                 Repository repository = Repository.CreateFast();
                 Report report = Report.LoadFromFile(filePath, repository);
 
@@ -1111,7 +1119,8 @@ namespace SealWebServer.Controllers
                 if (!string.IsNullOrEmpty(outputGUID) && (FolderRight)effRight == FolderRight.Execute) throw new Exception("Error: no right to execute output on this report");
 
                 string filePath = getFullPath(execPath);
-                if (!System.IO.File.Exists(filePath)) throw new Exception("Error: report or file does not exist");
+                //Only a report file can be executed: the content of the other files is not checked when they are uploaded
+                if (!file.isreport || !FileHelper.IsReportFile(filePath) || !System.IO.File.Exists(filePath)) throw new ValidationException(Translate("The report does not exist"));
                 repository = Repository.CreateFast();
                 report = Report.LoadFromFile(filePath, repository);
                 report.OnlyBody = (fromMenu != null && fromMenu.Value);
@@ -1178,6 +1187,8 @@ namespace SealWebServer.Controllers
                 if (file.isreport && !file.reportdownload) throw new Exception("Error: no right to download the report definition.");
                 int effRight;
                 string viewPath = file.isshortcut ? resolveShortcut(path, out effRight) : path;
+                //A HTML file of the repository is not a page of the application: its scripts run in an isolated origin, without access to the session of the user
+                Response.Headers["Content-Security-Policy"] = "sandbox allow-scripts allow-forms allow-modals allow-downloads allow-popups allow-popups-to-escape-sandbox";
                 return getFileResult(getFullPath(viewPath), null);
             }
             catch (Exception ex)
@@ -1212,6 +1223,7 @@ namespace SealWebServer.Controllers
         /// <summary>
         /// Upload a file in a repository folder.
         /// </summary>
+        [ChangesData]
         public ActionResult SWUploadFile(string sessionId)
         {
             writeDebug("SWUploadFile");
@@ -1270,6 +1282,7 @@ namespace SealWebServer.Controllers
         /// <summary>
         /// Mark/Unmark report as favorite.
         /// </summary>
+        [ChangesData]
         public ActionResult SWMarkFavorite(string path, string sessionId)
         {
             writeDebug("SWMarkFavorite");
@@ -1302,6 +1315,7 @@ namespace SealWebServer.Controllers
         /// <summary>
         /// Remove a report from the recent reports list.
         /// </summary>
+        [ChangesData]
         public ActionResult SWIRemoveRecentReport(string path, string sessionId)
         {
             writeDebug("SWIRemoveRecentReport");
@@ -1325,6 +1339,7 @@ namespace SealWebServer.Controllers
         /// Rename the personal display label of a favorite report. Only the entry stored in the
         /// user's profile is changed; the underlying report file is not modified.
         /// </summary>
+        [ChangesData]
         public ActionResult SWIRenameFavoriteReport(string path, string newName, string sessionId)
         {
             writeDebug("SWIRenameFavoriteReport");
@@ -1379,6 +1394,7 @@ namespace SealWebServer.Controllers
         /// <summary>
         /// Clear the current user session.
         /// </summary>
+        [ChangesData]
         public ActionResult SWILogout(string sessionId)
         {
             writeDebug("SWILogout");
@@ -1398,6 +1414,7 @@ namespace SealWebServer.Controllers
         /// <summary>
         /// Set the culture for the logged user.
         /// </summary>
+        [ChangesData]
         public ActionResult SWISetUserProfile(string culture, string onStartup, string startupReport, string startupReportName, string executionMode, string[] connections, string sessionId)
         {
             writeDebug("SWISetUserProfile");
@@ -1539,6 +1556,7 @@ namespace SealWebServer.Controllers
         /// <summary>
         /// Clears the AI Agent conversation history stored in the current session.
         /// </summary>
+        [ChangesData]
         public ActionResult SWIClearAIAgent(string sessionId)
         {
             writeDebug("SWIClearAIAgent");
@@ -1560,6 +1578,7 @@ namespace SealWebServer.Controllers
         /// removes that user message and everything after it from the session history.
         /// Returns the removed user message text so the caller can re-populate the input box.
         /// </summary>
+        [ChangesData]
         public ActionResult SWIRewindAIAgent(int userMessageIndex, string sessionId)
         {
             writeDebug("SWIRewindAIAgent");
@@ -1648,6 +1667,7 @@ namespace SealWebServer.Controllers
         /// </summary>
         /// <param name="name">Human-readable chat name used as the file name.</param>
         /// <param name="infosJson">JSON-serialised array of StringPair objects (Type, Name, Description, Instance …).</param>
+        [ChangesData]
         public ActionResult SAISaveAgentChat(string name, string infosJson, string sessionId, int maxRecents = 20, bool generateName = false)
         {
             writeDebug("SAISaveAgentChat");
@@ -1763,6 +1783,7 @@ namespace SealWebServer.Controllers
         /// If the file is in Recents it is moved (copied) to Favorites, and vice-versa.
         /// The original file is removed after a successful copy.
         /// </summary>
+        [ChangesData]
         public ActionResult SAIMarkAgentChatFavorite(string name, string sessionId)
         {
             writeDebug("SAIMarkAgentChatFavorite");
@@ -1812,6 +1833,7 @@ namespace SealWebServer.Controllers
         /// Loads a chat-session file and returns its raw <see cref="ChatSessionFile"/>
         /// so the client can replay the conversation history.
         /// </summary>
+        [ChangesData]
         public ActionResult SAILoadAgentChat(string name, bool favorite, string sessionId)
         {
             writeDebug("SAILoadAgentChat");
@@ -1851,6 +1873,7 @@ namespace SealWebServer.Controllers
         /// <summary>
         /// Deletes a saved chat session from Recents or Favorites.
         /// </summary>
+        [ChangesData]
         public ActionResult SAIDeleteAgentChat(string name, bool favorite, string sessionId)
         {
             writeDebug("SAIDeleteAgentChat");
@@ -1880,6 +1903,7 @@ namespace SealWebServer.Controllers
         /// <summary>
         /// Renames a saved chat session within its current folder (Recents or Favorites).
         /// </summary>
+        [ChangesData]
         public ActionResult SAIRenameAgentChat(string name, string newName, bool favorite, string sessionId)
         {
             writeDebug("SAIRenameAgentChat");
@@ -1971,6 +1995,7 @@ namespace SealWebServer.Controllers
         /// The GUID must belong to one of the agents allowed for the user.
         /// Clears the active session agent so the next request picks up the new configuration.
         /// </summary>
+        [ChangesData]
         public ActionResult SWISelectAgent(string guid, string sessionId)
         {
             writeDebug("SWISelectAgent");
@@ -2004,6 +2029,7 @@ namespace SealWebServer.Controllers
         /// <summary>
         /// Remembers the AI Agent chat panel state (open/closed and width) in the user profile.
         /// </summary>
+        [ChangesData]
         public ActionResult SWISetAIPanelState(bool open, int width, string sessionId)
         {
             writeDebug("SWISetAIPanelState");
@@ -2034,6 +2060,7 @@ namespace SealWebServer.Controllers
         /// An <see cref="AIAgent"/> instance is maintained in the session (keyed by
         /// <see cref="SessionAgent"/>) so that follow-up questions retain context.
         /// </summary>
+        [ChangesData]
         public ActionResult SWIGetAIAgentResponse(string message, string sessionId)
         {
             writeDebug("SWIGetAIAgentResponse");
@@ -2167,6 +2194,7 @@ namespace SealWebServer.Controllers
         /// iteration boundary (i.e. sets the <see cref="ICancelOperation.Cancel"/> flag that
         /// <see cref="AIAgent.Chat"/> checks between tool-call iterations).
         /// </summary>
+        [ChangesData]
         public ActionResult SWICancelAIAgentResponse(string sessionId)
         {
             writeDebug("SWICancelAIAgentResponse");

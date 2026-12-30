@@ -30,11 +30,11 @@
             <h3 class='card-title' style='display:inline'>
                 @if (!string.IsNullOrEmpty(view.GetValue("widget_exec_view")))
                 {
-                    <a class="widget-title" style="cursor:pointer" path="@Raw(report.RelativeFilePath)" viewGUID="@view.GetValue("widget_exec_view")">@title</a>
+                    <a class="widget-title" style="cursor:pointer" path="@report.RelativeFilePath" viewGUID="@view.GetValue("widget_exec_view")">@title</a>
                 }
                 else if (!string.IsNullOrEmpty(view.GetValue("widget_exec_report")))
                 {
-                    <a class="widget-title" style="cursor:pointer" path="@Raw(view.GetValue("widget_exec_report"))">@title</a>
+                    <a class="widget-title" style="cursor:pointer" path="@view.GetValue("widget_exec_report")">@title</a>
                 }
                 else
                 {

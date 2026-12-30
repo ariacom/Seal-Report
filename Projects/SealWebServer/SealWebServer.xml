@@ -4,6 +4,12 @@
         <name>SealWebServer</name>
     </assembly>
     <members>
+        <member name="T:SealWebServer.Controllers.ChangesDataAttribute">
+            <summary>
+            Action changing the data of the user or of the server: called by POST only, from a page of the Web Report Server, a declared web site (see <see cref="T:SealWebServer.RequestOrigin"/>),
+            or with the session id returned by SWILogin.
+            </summary>
+        </member>
         <member name="T:SealWebServer.Controllers.NamespaceDoc">
             <summary>
             Seal Web Server Controllers Objects
@@ -172,6 +178,11 @@
             <summary>
             Uses the session given by the client (sessionId returned by SWILogin, e.g. for an application calling the Web Interface).
             Only a key issued by the server and still alive is accepted: a value chosen by the client never creates a session (session fixation).
+            </summary>
+        </member>
+        <member name="M:SealWebServer.Controllers.HomeController.IsCurrentSession(System.String)">
+            <summary>
+            True if the key has been issued by the server and is still alive
             </summary>
         </member>
         <member name="M:SealWebServer.Controllers.HomeController.renewSessionKey">
@@ -706,6 +717,26 @@
         <member name="P:SealWebServer.Models.Configuration.SessionConfiguration.SessionCookiePath">
             <summary>
             Optional path of the session cookie. If not set, the IIS application path is used (or "/" when not hosted in a sub-application).
+            </summary>
+        </member>
+        <member name="T:SealWebServer.RequestOrigin">
+            <summary>
+            Origin of the requests: only the pages of the Web Report Server and of the web sites declared in 'AllowedOrigins' (appsettings.json) can call the Web Interface from a browser
+            </summary>
+        </member>
+        <member name="F:SealWebServer.RequestOrigin.AllowedOrigins">
+            <summary>
+            Origins declared in the configuration (e.g. https://intranet.mycompany.com), none by default
+            </summary>
+        </member>
+        <member name="M:SealWebServer.RequestOrigin.Parse(System.Collections.Generic.IEnumerable{System.String},System.String[]@)">
+            <summary>
+            Returns the valid origins of a list: scheme, host and port, without path. The others (e.g. '*') are returned in invalid.
+            </summary>
+        </member>
+        <member name="M:SealWebServer.RequestOrigin.IsAllowed(Microsoft.AspNetCore.Http.HttpRequest,System.Collections.Generic.IEnumerable{System.String})">
+            <summary>
+            True if the request comes from a page of the Web Report Server, from a declared web site, or not from a page (e.g. a script or an application, which has no cookie of the user).
             </summary>
         </member>
         <member name="T:SealWebServer.Startup">

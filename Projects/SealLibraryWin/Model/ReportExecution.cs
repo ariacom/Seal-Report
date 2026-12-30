@@ -577,10 +577,15 @@ namespace Seal.Model
         void setRestriction(ReportRestriction restriction)
         {
             string op = Report.GetInputRestriction(restriction.OperatorHtmlId);
+            var invalidOperator = false;
             if (!string.IsNullOrEmpty(op) && (restriction.OperatorStyle == RestrictionOperatorStyle.Visible || restriction.OperatorStyle == RestrictionOperatorStyle.VisibleWithNulls))
             {
-                //Change operator only if allowed and not value only
-                if (op != Operator.ValueOnly.ToString()) restriction.Operator = (Operator)Enum.Parse(typeof(Operator), op);
+                //Change operator only if allowed and not value only: the value posted may be different from the choices of the list
+                if (op != Operator.ValueOnly.ToString() && restriction.Operator != Operator.ValueOnly && op != restriction.Operator.ToString())
+                {
+                    if (Enum.TryParse(op, out Operator newOperator) && restriction.AllowedDisplayOperators.Contains(newOperator)) restriction.Operator = newOperator;
+                    else invalidOperator = true;
+                }
             }
 
             //change values only if operator is specified
@@ -623,6 +628,9 @@ namespace Seal.Model
                            );
                 }
             }
+
+            //After the values: SetRestrictions() resets the errors
+            if (invalidOperator) restriction.ValidationErrors += string.Format("{0} '{1}'\r\n", Report.Translate("Invalid operator for"), restriction.DisplayNameElTranslated);
 
             //Disable Allow API to avoid reset of the values...
             if (restriction.Prompt == PromptType.None && restriction.AllowAPI) restriction.AllowAPI = false;

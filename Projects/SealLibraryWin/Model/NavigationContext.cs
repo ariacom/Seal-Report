@@ -65,6 +65,7 @@ namespace Seal.Model
                 if (newReport == null)
                 {
                     string path = GetSubReportPath(reportPath, rootReport.Repository);
+                    if (!FileHelper.IsReportFile(path)) throw new Exception("Error: invalid path");
                     if (execution.Report.SecurityContext != null && !execution.Report.SecurityContext.CanExecuteNavigationReport(path)) throw new Exception("Error: no right to execute this sub-report");
                     newReport = Report.LoadFromFile(path, rootReport.Repository);
                     newReport.CurrentViewGUID = newReport.ViewGUID;

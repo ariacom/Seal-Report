@@ -3308,6 +3308,11 @@
             Replace invalid file name and path characters in a file path by a given string
             </summary>
         </member>
+        <member name="M:Seal.Helpers.FileHelper.HasShortFolderName(System.String,System.String)">
+            <summary>
+            Returns true if a folder of the relative path is written with its Windows short name (e.g. 'CONFID~1' for 'Confidential')
+            </summary>
+        </member>
         <member name="M:Seal.Helpers.FileHelper.HasInvalidFileNameChars(System.String)">
             <summary>
             Returns true if the file name contains invalid characters
@@ -19475,6 +19480,16 @@
             Script executed to perform the password reset: the custom script if defined, otherwise the default implementation
             </summary>
         </member>
+        <member name="M:Seal.Model.SealSecurity.ExecuteResetPassword(System.String,Microsoft.AspNetCore.Http.HttpRequest)">
+            <summary>
+            Executes the script sending the reset link of a password. The request comes from a user who is not authenticated: the script runs with a new user, never with the user of the session.
+            </summary>
+        </member>
+        <member name="M:Seal.Model.SealSecurity.ExecuteResetPassword2(System.String,System.String,System.String,Microsoft.AspNetCore.Http.HttpRequest)">
+            <summary>
+            Executes the script changing the password from a reset link. The script runs with a new user, never with the user of the session. Returns the name of the user set by the script.
+            </summary>
+        </member>
         <member name="F:Seal.Model.SealSecurity.DefaultResetPasswordScript">
             <summary>
             Default implementation used when ResetPasswordScript is empty: sends a reset link by email using the notification email device
@@ -22426,6 +22441,12 @@
             Height in pixels of the browser viewport showing the HTML result
             </summary>
         </member>
+        <member name="F:Seal.Renderer.HeadlessBrowser.AllowLocalAddresses">
+            <summary>
+            If true, the HTML result can request the services of the server itself (localhost) and the link-local addresses (e.g. metadata of a cloud server).
+            Refused by default: the services listening on these addresses often trust every local request.
+            </summary>
+        </member>
         <member name="F:Seal.Renderer.HeadlessBrowser.Browser">
             <summary>
             The browser
@@ -22449,6 +22470,11 @@
         <member name="M:Seal.Renderer.HeadlessBrowser.IsAllowedRequest(System.String,System.String)">
             <summary>
             True if the page showing an HTML result can request the URL: for the local files, only the result itself and its resources (images, styles, scripts and fonts)
+            </summary>
+        </member>
+        <member name="M:Seal.Renderer.HeadlessBrowser.IsLocalAddress(System.String)">
+            <summary>
+            True if the URL targets the server itself (loopback) or a link-local address. The other addresses of the network are allowed (e.g. logo or map tiles of the intranet).
             </summary>
         </member>
         <member name="M:Seal.Renderer.HeadlessBrowser.GetElementPicture(PuppeteerSharp.IPage,System.String)">

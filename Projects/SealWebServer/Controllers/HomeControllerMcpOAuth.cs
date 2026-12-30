@@ -168,6 +168,7 @@ namespace SealWebServer.Controllers
         /// <summary>
         /// Revokes an OAuth authorization of the user (profile)
         /// </summary>
+        [ChangesData]
         public ActionResult SWIRevokeMcpAuthorization(string id, string sessionId)
         {
             writeDebug("SWIRevokeMcpAuthorization");

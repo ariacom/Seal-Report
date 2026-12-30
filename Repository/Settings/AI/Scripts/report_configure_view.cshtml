@@ -49,7 +49,7 @@
         var candidate = relativePath.StartsWith(kv.Key + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)
             ? Path.Combine(kv.Value, relativePath.Substring(kv.Key.Length + 1))
             : Path.Combine(kv.Value, relativePath);
-        if (File.Exists(candidate)) { fullPath = candidate; break; }
+        if (File.Exists(candidate) && FileHelper.IsReportFile(candidate)) { fullPath = candidate; break; }
     }
     if (fullPath == null) { tool.ExecResult = $"Error: report '{relativePath}' not found."; return; }
 

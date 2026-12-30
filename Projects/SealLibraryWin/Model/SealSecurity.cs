@@ -9,6 +9,7 @@ using System.Xml.Serialization;
 using System.Data;
 using System.ComponentModel;
 using System.IO;
+using Microsoft.AspNetCore.Http;
 using Seal.Helpers;
 using System.Xml;
 #if WINDOWS
@@ -670,6 +671,25 @@ namespace Seal.Model
         public string ResetPasswordScript2Effective
         {
             get { return !string.IsNullOrEmpty(ResetPasswordScript2) ? ResetPasswordScript2 : DefaultResetPasswordScript2; }
+        }
+
+        /// <summary>
+        /// Executes the script sending the reset link of a password. The request comes from a user who is not authenticated: the script runs with a new user, never with the user of the session.
+        /// </summary>
+        public void ExecuteResetPassword(string id, HttpRequest request)
+        {
+            var user = new SecurityUser(this) { WebUserName = id, Request = request };
+            RazorHelper.CompileExecute(ResetPasswordScriptEffective, user);
+        }
+
+        /// <summary>
+        /// Executes the script changing the password from a reset link. The script runs with a new user, never with the user of the session. Returns the name of the user set by the script.
+        /// </summary>
+        public string ExecuteResetPassword2(string guid, string token, string password, HttpRequest request)
+        {
+            var user = new SecurityUser(this) { WebUserName = guid, WebPassword = password, Token = token, Request = request };
+            RazorHelper.CompileExecute(ResetPasswordScript2Effective, user);
+            return user.WebUserName;
         }
 
         /// <summary>
