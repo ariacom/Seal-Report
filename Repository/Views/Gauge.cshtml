@@ -25,9 +25,12 @@
         return double.IsFinite(number) ? number.ToString("R", CultureInfo.InvariantCulture) : null;
     };
     string value = null, min = null, max = null, animation = null;
+    bool isEmpty = false; //The row has no value: the gauge is displayed without value nor pointer
     if (table.ColumnCount > 0 && table.RowCount > 1)
     {
-        value = toNumber(table[table.BodyStartRow, 0].Value);
+        var cellValue = table[table.BodyStartRow, 0].Value;
+        isEmpty = cellValue == null || cellValue == DBNull.Value || (cellValue is string && string.IsNullOrWhiteSpace((string)cellValue));
+        value = toNumber(cellValue);
         if (table.ColumnCount > 1) {
             min = toNumber(table[table.BodyStartRow, 1].Value);
         }
@@ -39,7 +42,7 @@
         }
     }
 
-    if (value == null)
+    if (value == null && !isEmpty)
     {
         throw new Exception("No numeric value in the result table of the model.");
     }
@@ -50,7 +53,7 @@
 
     //If no maximum is defined, the value is used as the maximum
     if (string.IsNullOrEmpty(min)) { min = "0"; }
-    if (string.IsNullOrEmpty(max)) { max = value; }
+    if (string.IsNullOrEmpty(max)) { max = isEmpty ? "100" : value; }
     if (string.IsNullOrEmpty(animation)) { animation = "1000"; }
 
     int width = view.GetNumericValue("gauge_width"); if (width <= 0) { width = 250; }
@@ -125,7 +128,7 @@ $(document).ready(function () {
             valueAnimation: true,
             formatter: function (v) { return gaugeValueTemplate.replace('{value}', function () { return gaugeFormatNumber(v); }); }
         },
-        data: [{ value: @value, name: '@Raw(Helper.ToJS(modelView.GetTranslatedMappedLabel(view.GetValue("gauge_title"))))' }]
+        data: [@if (!isEmpty) {<text>{ value: @value, name: '@Raw(Helper.ToJS(modelView.GetTranslatedMappedLabel(view.GetValue("gauge_title"))))' }</text>}]
     };
     if (valueColor) series.detail.color = valueColor;
     @if (fontSize > 0)

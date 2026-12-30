@@ -143,6 +143,22 @@ namespace Test
         }
 
         [TestMethod]
+        [DataRow("NULL")]
+        [DataRow("''")]
+        public void GaugeWithoutValue(string sql)
+        {
+            var report = newReport();
+            var model = report.Models[0];
+            addElement(model, "Customers.Country", PivotPosition.Row, sql);
+            var modelView = report.AllViews.First(i => i.TemplateName == ReportViewTemplate.ModelName);
+            report.AddChildView(modelView.Views.First(), "Gauge");
+            var html = render(report, null);
+            StringAssert.Contains(html, "type: 'gauge'");
+            StringAssert.Contains(html, "data: []");
+            StringAssert.Contains(html, "max: 100,");
+        }
+
+        [TestMethod]
         [DataRow("True")]
         [DataRow("False")]
         public void LabelOfTheSubTotals(string serverPagination)

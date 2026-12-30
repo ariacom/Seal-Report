@@ -99,7 +99,7 @@
         $("#demo_browse_samples").unbind("click").bind("click", function () {
             if (typeof _main == 'undefined') return;
             //Folder view with the Samples folder selected
-            _main.toggleFoldersReport(false, "\\Samples");
+            _main.toggleFoldersReport(false, _main._tree &amp;&amp; _main._tree.getNode("/Samples") ? "/Samples" : "\\Samples"); //path of Linux or Windows
             _main.showTreeView(true);
         });
     });
