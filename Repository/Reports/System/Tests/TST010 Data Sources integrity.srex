@@ -34,6 +34,44 @@
     Report report = task.Report;
     var errors = new List&lt;string&gt;();
 
+    //The table of the test results is created by the report '900 Tests - Run Tests and Audit': on a new repository, create it here (same definition)
+    var auditSource = Repository.Instance.Sources.FirstOrDefault(i =&gt; i.Name.StartsWith("Audit") &amp;&amp; i.MetaData.Tables.Any(t =&gt; t.Name == "sr_test_results"));
+    if (auditSource != null) {
+        try {
+            var connection = auditSource.Connection.GetOpenConnection();
+            try {
+                var command = new TaskDatabaseHelper().GetDbCommand(connection);
+                try {
+                    command.CommandText = "select 1 from sr_test_results where 1=0";
+                    command.ExecuteNonQuery();
+                }
+                catch {
+                    command.CommandText = @"create table sr_test_results (
+                        run_id varchar(40),
+                        run_date " + Audit.GetDateTimeSqlType(auditSource.Connection.ConnectionType) + @",
+                        report_path varchar(500),
+                        report_name varchar(255),
+                        status varchar(20),
+                        duration_seconds int,
+                        error varchar(2000),
+                        messages_file varchar(500),
+                        provider_name varchar(255),
+                        match_rate decimal(5,1),
+                        warnings varchar(2000)
+                    )";
+                    command.ExecuteNonQuery();
+                    report.LogMessage("Table 'sr_test_results' created in the data source '{0}'", auditSource.Name);
+                }
+            }
+            finally {
+                connection.Close();
+            }
+        }
+        catch (Exception ex) {
+            errors.Add($"[{auditSource.Name}] Creation of the table 'sr_test_results': {ex.Message}");
+        }
+    }
+
     foreach (var source in Repository.Instance.Sources.OrderBy(i =&gt; i.Name)) {
         if (report.Cancel) break;
         report.LogMessage("Processing data source '{0}'", source.Name);
